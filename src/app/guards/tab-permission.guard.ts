@@ -29,19 +29,14 @@ export const TabPermissionGuard: CanActivateFn = (route) => {
 
   const allowedTabs = currentProject.allowedTabs;
   if (!allowedTabs || !Array.isArray(allowedTabs)) {
-    router.navigate(['/dashboard']);
+    router.navigate(['/events']);
     return false;
   }
 
   if (allowedTabs.includes(tabKey)) return true;
 
-  const projectId = (route.params as any)['projectId'];
   const validTabsOrder = ['events', 'customers', 'settings'];
   const firstAllowed = allowedTabs.find((t: string) => validTabsOrder.includes(t));
-  if (projectId && firstAllowed) {
-    router.navigate(['/p', projectId, firstAllowed]);
-  } else {
-    router.navigate(['/dashboard']);
-  }
+  router.navigate(['/' + (firstAllowed || 'events')]);
   return false;
 };

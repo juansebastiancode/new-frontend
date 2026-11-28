@@ -5,7 +5,7 @@ import { ProfileComponent } from '../profile/profile.component';
 import { ActivatedRoute } from '@angular/router';
 import { ProjectContextService } from '../services/project-context.service';
 import { FormsModule } from '@angular/forms';
-import { ProjectService, ProjectDto } from '../services/project.service';
+import { ProjectService, ProjectDto, HorarioHabitual } from '../services/project.service';
 import { InvitationsService } from '../services/invitations.service';
 import { AuthService } from '../services/auth.service';
 import { Subject } from 'rxjs';
@@ -34,6 +34,22 @@ export class SettingsComponent implements OnInit, OnDestroy {
   ];
   showDeleteModal = false;
 
+  weekDayOptions = [
+    { value: 1, label: 'Lun' },
+    { value: 2, label: 'Mar' },
+    { value: 3, label: 'Mié' },
+    { value: 4, label: 'Jue' },
+    { value: 5, label: 'Vie' },
+    { value: 6, label: 'Sáb' },
+    { value: 7, label: 'Dom' }
+  ];
+
+  horario: HorarioHabitual = {
+    dias: [1, 2, 3, 4, 5],
+    horaInicio: '09:00',
+    horaFin: '18:00'
+  };
+
   constructor(
     private route: ActivatedRoute,
     public projectCtx: ProjectContextService,
@@ -58,6 +74,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
       if (!this.projectForm.enabledTabs || this.projectForm.enabledTabs.length === 0) {
         this.projectForm.enabledTabs = this.availableTabs.map(t => t.key);
       }
+      this.loadHorarioFromProject(current);
     }
   }
 
@@ -65,12 +82,54 @@ export class SettingsComponent implements OnInit, OnDestroy {
     this.saveSubject.pipe(debounceTime(1000)).subscribe(() => {
       this.save();
     });
-    // Cargar participantes del proyecto
     const proj = this.projectCtx.getCurrent();
     const projId = this.projectId || (proj as any)?._id;
     if (projId) {
       this.loadMembers(projId);
+      if (!(proj as any)?.horario) {
+        this.projectService.getProjectById(projId).subscribe({
+          next: (p) => {
+            this.loadHorarioFromProject(p);
+            this.projectCtx.setProject(p);
+          }
+        });
+      }
     }
+  }
+
+  isDaySelected(day: number): boolean {
+    return this.horario.dias.includes(day);
+  }
+
+  toggleDay(day: number) {
+    const set = new Set(this.horario.dias);
+    if (set.has(day)) set.delete(day);
+    else set.add(day);
+    this.horario.dias = Array.from(set).sort((a, b) => a - b);
+    this.onHorarioChange();
+  }
+
+  onHorarioChange() {
+    this.projectForm.horario = {
+      dias: [...this.horario.dias],
+      horaInicio: this.horario.horaInicio,
+      horaFin: this.horario.horaFin
+    };
+    const current = this.projectCtx.getCurrent();
+    if (current) {
+      this.projectCtx.setProject({ ...(current as any), horario: { ...this.projectForm.horario } } as any);
+    }
+    this.onFormChange();
+  }
+
+  private loadHorarioFromProject(project: Partial<ProjectDto> | null) {
+    const h = project?.horario;
+    this.horario = {
+      dias: Array.isArray(h?.dias) && h!.dias.length ? [...h!.dias] : [1, 2, 3, 4, 5],
+      horaInicio: h?.horaInicio || '09:00',
+      horaFin: h?.horaFin || '18:00'
+    };
+    this.projectForm.horario = { ...this.horario, dias: [...this.horario.dias] };
   }
 
   ngOnDestroy() {

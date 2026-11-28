@@ -6,6 +6,7 @@ import { ProfileComponent } from '../profile/profile.component';
 import { ProjectContextService } from '../services/project-context.service';
 import { CustomersService, CustomerDto } from '../services/customers.service';
 import { CitasService, CitaDto } from '../services/citas.service';
+import { HorarioHabitual } from '../services/project.service';
 
 type CalendarView = 'day' | 'week' | 'month' | 'year';
 
@@ -32,9 +33,9 @@ interface MonthPreview {
   template: `
     <div class="calendar-page">
       <app-menubar (profileClick)="toggleProfile()"></app-menubar>
-      <div class="main-content">
-        <div class="calendar-shell">
-          <header class="calendar-header">
+      <div class="main-content" #calendarScroll>
+        <div class="calendar-header">
+          <div class="calendar-header-inner">
             <div class="header-left">
               <h2>{{ viewTitle }}</h2>
               <p class="today-label">Hoy es {{ todayLabel }}</p>
@@ -62,8 +63,10 @@ interface MonthPreview {
                 </button>
               </div>
             </div>
-          </header>
+          </div>
+        </div>
 
+        <div class="calendar-shell">
           <!-- Vista mes -->
           <div class="calendar-board month-board" *ngIf="view === 'month'">
             <div class="weekday" *ngFor="let day of weekDays">{{ day }}</div>
@@ -73,16 +76,11 @@ interface MonthPreview {
               *ngFor="let cell of monthDays"
               [class.outside]="!cell.inCurrentMonth"
               [class.today]="cell.isToday"
-              [class.selected]="cell.isSelected"
+              [class.unavailable]="!isBookableDay(cell.date)"
               (click)="onMonthDayClick(cell)"
             >
               <span class="day-number">{{ cell.day }}</span>
-              <div class="cita-list" *ngIf="cell.citas.length">
-                <div class="cita-chip" *ngFor="let cita of cell.citas.slice(0, 3)">
-                  {{ cita.hora }} · {{ getClienteNombre(cita) }}
-                </div>
-                <div class="cita-more" *ngIf="cell.citas.length > 3">+{{ cell.citas.length - 3 }} más</div>
-              </div>
+              <span class="cita-count" *ngIf="cell.citas.length">{{ cell.citas.length }}</span>
             </button>
           </div>
 
@@ -90,7 +88,12 @@ interface MonthPreview {
           <div class="week-board" *ngIf="view === 'week'">
             <div class="week-time-col">
               <div class="week-corner"></div>
-              <div class="hour-label" *ngFor="let hour of hours">{{ hour }}</div>
+              <div
+                class="hour-label"
+                *ngFor="let hour of hours"
+                [class.available]="isBookableHour(hour)"
+                [class.unavailable]="!isBookableHour(hour)"
+              >{{ hour }}</div>
             </div>
 
             <div class="week-day-col" *ngFor="let day of weekDaysData">
@@ -98,7 +101,7 @@ interface MonthPreview {
                 type="button"
                 class="week-day-header"
                 [class.today]="day.isToday"
-                [class.selected]="day.isSelected"
+                [class.unavailable]="!isBookableDay(day.date)"
                 (click)="selectDay(day.date); setView('day')"
               >
                 <span class="week-weekday">{{ day.weekday }}</span>
@@ -108,15 +111,14 @@ interface MonthPreview {
                 type="button"
                 class="hour-slot"
                 *ngFor="let hour of hours"
+                [class.available]="isBookableSlot(day.date, hour)"
+                [class.unavailable]="!isBookableSlot(day.date, hour)"
                 (click)="openCreateModal(day.date, hour)"
               >
-                <div
-                  class="cita-block"
-                  *ngFor="let cita of getCitasForDateHour(day.date, hour)"
-                  (click)="$event.stopPropagation()"
-                >
-                  {{ getClienteNombre(cita) }} · {{ cita.tipo }}
-                </div>
+                <span
+                  class="cita-count"
+                  *ngIf="getCitasForDateHour(day.date, hour).length as n"
+                >{{ n }}</span>
               </button>
             </div>
           </div>
@@ -124,13 +126,20 @@ interface MonthPreview {
           <!-- Vista día -->
           <div class="day-board" *ngIf="view === 'day'">
             <div class="day-time-col">
-              <div class="hour-label" *ngFor="let hour of hours">{{ hour }}</div>
+              <div
+                class="hour-label"
+                *ngFor="let hour of hours"
+                [class.available]="isBookableHour(hour) && isBookableDay(cursor)"
+                [class.unavailable]="!(isBookableHour(hour) && isBookableDay(cursor))"
+              >{{ hour }}</div>
             </div>
             <div class="day-slots">
               <button
                 type="button"
                 class="hour-slot"
                 *ngFor="let hour of hours"
+                [class.available]="isBookableSlot(cursor, hour)"
+                [class.unavailable]="!isBookableSlot(cursor, hour)"
                 (click)="openCreateModal(cursor, hour)"
               >
                 <div
@@ -152,6 +161,7 @@ interface MonthPreview {
               class="mini-month"
               *ngFor="let month of yearMonths"
               [class.current]="month.isCurrentMonth"
+              [attr.id]="month.isCurrentMonth ? 'year-current-month' : null"
               (click)="openMonth(month.monthIndex)"
             >
               <div class="mini-month-title">{{ month.label }}</div>
@@ -164,8 +174,8 @@ interface MonthPreview {
                   class="mini-day"
                   [class.outside]="!cell.inCurrentMonth"
                   [class.today]="cell.isToday"
-                  [class.selected]="cell.isSelected"
                   [class.has-cita]="cell.citas.length > 0"
+                  [class.unavailable]="cell.inCurrentMonth && !isBookableDay(cell.date)"
                 >{{ cell.inCurrentMonth ? cell.day : '' }}</span>
               </div>
             </button>
@@ -276,22 +286,32 @@ interface MonthPreview {
       overflow: auto;
     }
 
-    .calendar-shell {
-      padding: 28px 32px 40px;
-      max-width: 1200px;
-      margin: 0 auto;
-      min-height: calc(100vh - 40px);
-      display: flex;
-      flex-direction: column;
+    .calendar-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: #fff;
+      border-bottom: 1px solid #f0f0f0;
+      padding: 20px 32px 16px;
     }
 
-    .calendar-header {
+    .calendar-header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
       display: flex;
       align-items: flex-end;
       justify-content: space-between;
       gap: 16px;
-      margin-bottom: 24px;
       flex-wrap: wrap;
+    }
+
+    .calendar-shell {
+      padding: 24px 32px 40px;
+      max-width: 1200px;
+      margin: 0 auto;
+      min-height: calc(100vh - 120px);
+      display: flex;
+      flex-direction: column;
     }
 
     .header-left h2 {
@@ -425,19 +445,14 @@ interface MonthPreview {
 
     .day-cell:hover { background: #f3f4f6; transform: translateY(-1px); }
     .day-cell.outside { background: #fff; opacity: 0.45; }
+    .day-cell.unavailable:not(.today):not(.outside) {
+      opacity: 0.38;
+      background: #f3f4f6;
+    }
     .day-cell.today {
-      background: #111;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
-    }
-    .day-cell.today .day-number,
-    .day-cell.today .cita-chip,
-    .day-cell.today .cita-more { color: #fff; }
-    .day-cell.today .cita-chip { background: rgba(255,255,255,0.16); }
-    .day-cell.selected:not(.today) {
+      background: #fafafa;
       box-shadow: inset 0 0 0 2px #111;
-      background: #fff;
     }
-
     .day-number {
       display: inline-flex;
       align-items: center;
@@ -450,37 +465,18 @@ interface MonthPreview {
       color: #111;
     }
 
-    .cita-list {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      width: 100%;
-    }
-
-    .cita-chip {
-      background: #e5e7eb;
-      color: #111;
-      border-radius: 6px;
-      padding: 3px 6px;
-      font-size: 11px;
-      font-weight: 500;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .cita-more {
-      font-size: 11px;
-      color: #6b7280;
-      font-weight: 600;
+    .day-cell .cita-count {
+      margin-top: auto;
+      align-self: flex-start;
     }
 
     .week-board {
       display: grid;
-      grid-template-columns: 64px repeat(7, 1fr);
+      grid-template-columns: 64px repeat(7, minmax(0, 1fr));
       gap: 6px;
       min-height: 720px;
       flex: 1;
+      width: 100%;
     }
 
     .week-time-col,
@@ -489,6 +485,8 @@ interface MonthPreview {
       grid-template-rows: 72px repeat(24, minmax(28px, 1fr));
       gap: 4px;
       min-height: 720px;
+      min-width: 0;
+      max-width: 100%;
     }
 
     .week-corner { background: transparent; }
@@ -504,30 +502,38 @@ interface MonthPreview {
       gap: 4px;
       cursor: pointer;
       transition: background 0.15s ease;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      box-sizing: border-box;
+      overflow: hidden;
+      padding: 4px 2px;
+      box-shadow: inset 0 0 0 2px transparent;
     }
 
     .week-day-header:hover { background: #f3f4f6; }
+    .week-day-header.unavailable {
+      opacity: 0.38;
+    }
     .week-day-header.today {
-      background: #111;
-      color: #fff;
-      box-shadow: 0 8px 20px rgba(0,0,0,0.16);
-    }
-    .week-day-header.selected:not(.today) {
+      background: #fafafa;
+      color: #111;
       box-shadow: inset 0 0 0 2px #111;
-      background: #fff;
     }
-
     .week-weekday {
       font-size: 12px;
       font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.04em;
       opacity: 0.75;
+      line-height: 1;
+      white-space: nowrap;
     }
 
     .week-day-number {
       font-size: 20px;
       font-weight: 700;
+      line-height: 1;
     }
 
     .hour-label {
@@ -538,6 +544,17 @@ interface MonthPreview {
       font-size: 11px;
       color: #9ca3af;
       font-weight: 500;
+    }
+
+    .hour-label.available {
+      color: #111;
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    .hour-label.unavailable {
+      color: #d1d5db;
+      font-weight: 400;
     }
 
     .hour-slot {
@@ -554,7 +571,20 @@ interface MonthPreview {
       width: 100%;
     }
 
-    .hour-slot:hover { background: #f3f4f6; }
+    .hour-slot.available {
+      background: #eef0f2;
+    }
+
+    .hour-slot:hover,
+    .hour-slot.available:hover { background: #e5e7eb; }
+
+    .hour-slot.unavailable {
+      opacity: 0.32;
+      background: #fafafa;
+    }
+    .hour-slot.unavailable:hover {
+      background: #f3f4f6;
+    }
 
     .cita-block {
       background: #111;
@@ -566,6 +596,28 @@ interface MonthPreview {
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+
+    .cita-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: #111;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1;
+      margin: auto;
+    }
+
+    .week-day-col .hour-slot {
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
     }
 
     .day-board {
@@ -680,16 +732,18 @@ interface MonthPreview {
 
     .mini-day.outside { color: transparent; }
     .mini-day.today {
-      background: #111;
-      color: #fff;
+      background: transparent;
+      color: #111;
       font-weight: 700;
-    }
-    .mini-day.selected:not(.today) {
       box-shadow: inset 0 0 0 1.5px #111;
     }
     .mini-day.has-cita:not(.today):not(.outside) {
       background: #e5e7eb;
       font-weight: 700;
+    }
+    .mini-day.unavailable:not(.today):not(.outside) {
+      opacity: 0.35;
+      color: #9ca3af;
     }
 
     .modal-backdrop {
@@ -799,22 +853,34 @@ interface MonthPreview {
     }
 
     @media (max-width: 900px) {
+      .calendar-header { padding: 16px 16px 12px; }
       .calendar-shell { padding: 20px 16px 28px; }
       .header-left h2 { font-size: 26px; }
       .month-board { min-height: 520px; gap: 6px; }
       .day-cell { min-height: 72px; padding: 10px; border-radius: 12px; }
       .year-board { grid-template-columns: repeat(2, 1fr); }
-      .week-board { grid-template-columns: 48px repeat(7, 1fr); min-height: 560px; }
+      .week-board { grid-template-columns: 36px repeat(7, minmax(0, 1fr)); gap: 3px; min-height: 560px; }
+      .week-day-header { border-radius: 10px; }
+      .week-day-number { font-size: 14px; }
       .form-row { grid-template-columns: 1fr; }
     }
 
     @media (max-width: 768px) {
       .main-content { margin-left: 0; }
-      .calendar-header { flex-direction: column; align-items: stretch; }
+      .calendar-header-inner { flex-direction: column; align-items: stretch; }
       .header-right { justify-content: space-between; }
       .year-board { grid-template-columns: 1fr 1fr; }
-      .week-weekday { font-size: 10px; }
-      .week-day-number { font-size: 16px; }
+      .week-board {
+        grid-template-columns: 26px repeat(7, minmax(0, 1fr));
+        gap: 2px;
+      }
+      .week-weekday { font-size: 8px; letter-spacing: 0; }
+      .week-day-number { font-size: 12px; }
+      .week-day-header.today {
+        box-shadow: inset 0 0 0 1.5px #111;
+      }
+      .hour-label { font-size: 9px; padding-right: 2px; }
+      .hour-label.available { font-size: 9px; }
     }
   `]
 })
@@ -858,6 +924,37 @@ export class EventsComponent implements OnInit {
     return !!(this.form.fecha && this.form.hora && this.form.cliente && this.form.tipo.trim());
   }
 
+  private get horario(): HorarioHabitual {
+    const h = (this.projectCtx.getCurrent() as any)?.horario as HorarioHabitual | undefined;
+    return {
+      dias: Array.isArray(h?.dias) && h!.dias.length ? h!.dias : [1, 2, 3, 4, 5],
+      horaInicio: h?.horaInicio || '09:00',
+      horaFin: h?.horaFin || '18:00'
+    };
+  }
+
+  isBookableDay(date: Date): boolean {
+    const jsDay = date.getDay(); // 0=Dom ... 6=Sáb
+    const dayKey = jsDay === 0 ? 7 : jsDay; // 1=Lun ... 7=Dom
+    return this.horario.dias.includes(dayKey);
+  }
+
+  isBookableHour(hour: string): boolean {
+    const toMinutes = (value: string) => {
+      const [hh, mm] = (value || '00:00').split(':').map(Number);
+      return (hh || 0) * 60 + (mm || 0);
+    };
+    const slot = toMinutes(hour);
+    const start = toMinutes(this.horario.horaInicio);
+    const end = toMinutes(this.horario.horaFin);
+    if (end <= start) return slot >= start || slot < end;
+    return slot >= start && slot < end;
+  }
+
+  isBookableSlot(date: Date, hour: string): boolean {
+    return this.isBookableDay(date) && this.isBookableHour(hour);
+  }
+
   ngOnInit() {
     this.hours = Array.from({ length: 24 }, (_, h) =>
       `${String(h).padStart(2, '0')}:00`
@@ -867,6 +964,7 @@ export class EventsComponent implements OnInit {
     this.loadCustomers();
     this.loadCitas();
     this.refresh();
+    this.projectCtx.currentProject$.subscribe(() => this.refresh());
   }
 
   setView(view: CalendarView) {
@@ -897,6 +995,7 @@ export class EventsComponent implements OnInit {
     this.cursor = new Date(this.today.getFullYear(), this.today.getMonth(), this.today.getDate());
     this.refresh();
     this.persistCache();
+    if (this.view === 'year') this.scrollToCurrentMonth();
   }
 
   selectDay(date: Date) {
@@ -907,7 +1006,7 @@ export class EventsComponent implements OnInit {
 
   onMonthDayClick(cell: CalendarDay) {
     this.selectDay(cell.date);
-    this.openCreateModal(cell.date);
+    this.setView('day');
   }
 
   openMonth(monthIndex: number) {
@@ -1152,7 +1251,18 @@ export class EventsComponent implements OnInit {
     } else {
       this.buildYear();
       this.viewTitle = String(this.cursor.getFullYear());
+      this.scrollToCurrentMonth();
     }
+  }
+
+  private scrollToCurrentMonth() {
+    if (this.cursor.getFullYear() !== this.today.getFullYear()) return;
+    setTimeout(() => {
+      const el = document.getElementById('year-current-month');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 50);
   }
 
   private buildMonth() {
@@ -1178,10 +1288,7 @@ export class EventsComponent implements OnInit {
 
   private buildYear() {
     const year = this.cursor.getFullYear();
-    // En el año actual, el mes de hoy va primero; en otros años, enero
-    const startMonth = year === this.today.getFullYear() ? this.today.getMonth() : 0;
-    this.yearMonths = Array.from({ length: 12 }, (_, i) => {
-      const monthIndex = (startMonth + i) % 12;
+    this.yearMonths = Array.from({ length: 12 }, (_, monthIndex) => {
       const labelDate = new Date(year, monthIndex, 1);
       return {
         monthIndex,

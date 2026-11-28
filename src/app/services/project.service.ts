@@ -3,6 +3,12 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 
+export interface HorarioHabitual {
+  dias: number[]; // 1=Lunes ... 7=Domingo
+  horaInicio: string; // HH:mm
+  horaFin: string; // HH:mm
+}
+
 export interface ProjectDto {
   _id?: string;
   userId: string;
@@ -12,6 +18,7 @@ export interface ProjectDto {
   type?: string;
   enabledTabs?: string[];
   allowedTabs?: string[]; // Permisos del usuario invitado (solo se usa si no es owner)
+  horario?: HorarioHabitual;
   createdAt?: string;
 }
 

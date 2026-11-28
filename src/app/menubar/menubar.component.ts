@@ -217,9 +217,7 @@ export class MenubarComponent implements OnInit, OnDestroy {
   }
 
   goToEvents() {
-    const proj = this.projectCtx.getCurrent();
-    if (proj?._id) this.router.navigate(['/p', proj._id, 'events']);
-    else this.router.navigate(['/events']);
+    this.router.navigate(['/events']);
   }
 
   goToProfile() {
@@ -229,19 +227,15 @@ export class MenubarComponent implements OnInit, OnDestroy {
 
   goToDashboard() {
     this.showUserDropdown = false;
-    this.router.navigate(['/dashboard']);
+    this.router.navigate(['/events']);
   }
 
   goToSettings() {
-    const proj = this.projectCtx.getCurrent();
-    if (proj?._id) this.router.navigate(['/p', proj._id, 'settings']);
-    else this.router.navigate(['/settings']);
+    this.router.navigate(['/settings']);
   }
 
   goToCustomers() {
-    const proj = this.projectCtx.getCurrent();
-    if (proj?._id) this.router.navigate(['/p', proj._id, 'customers']);
-    else this.router.navigate(['/customers']);
+    this.router.navigate(['/customers']);
   }
 
   logout() {
@@ -250,9 +244,7 @@ export class MenubarComponent implements OnInit, OnDestroy {
   }
 
   exitProject() {
-    this.showUserDropdown = false;
-    this.projectCtx.clear();
-    this.router.navigate(['/dashboard']);
+    this.goToDashboard();
   }
 
   private readonly visibleNavTabs = new Set(['events', 'customers', 'settings']);
