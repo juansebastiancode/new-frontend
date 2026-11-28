@@ -1177,7 +1177,10 @@ export class EventsComponent implements OnInit {
 
   private buildYear() {
     const year = this.cursor.getFullYear();
-    this.yearMonths = Array.from({ length: 12 }, (_, monthIndex) => {
+    // En el año actual, el mes de hoy va primero; en otros años, enero
+    const startMonth = year === this.today.getFullYear() ? this.today.getMonth() : 0;
+    this.yearMonths = Array.from({ length: 12 }, (_, i) => {
+      const monthIndex = (startMonth + i) % 12;
       const labelDate = new Date(year, monthIndex, 1);
       return {
         monthIndex,
