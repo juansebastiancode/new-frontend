@@ -377,7 +377,7 @@ export class TeamComponent implements OnInit {
     { key: 'customers', label: 'Clientes' },
     { key: 'orders', label: 'Pedidos' },
     { key: 'tasks', label: 'Tareas' },
-    { key: 'events', label: 'Eventos' },
+    { key: 'events', label: 'Calendario' },
     { key: 'meetings', label: 'Reuniones' },
     { key: 'credentials', label: 'Credenciales' },
     { key: 'technology', label: 'Tecnología' },

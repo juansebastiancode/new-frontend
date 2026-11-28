@@ -359,8 +359,12 @@ export class MenubarComponent implements OnInit, OnDestroy {
     this.router.navigate(['/dashboard']);
   }
 
+  // Solo mostrar estos tres en la barra (el resto se mantiene en el código)
+  private readonly visibleNavTabs = new Set(['events', 'customers', 'settings']);
+
   // Visibilidad y estado activo
   isEnabled(tabKey: string): boolean {
+    if (!this.visibleNavTabs.has(tabKey)) return false;
     if (tabKey === 'settings') return this.isProjectOwner;
     // Si es propietario, usa la configuración de enabledTabs
     if (this.isProjectOwner) {
