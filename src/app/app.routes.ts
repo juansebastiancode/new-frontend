@@ -8,6 +8,7 @@ import { CustomersComponent } from './customers/customers.component';
 import { ProjectGuard } from './guards/project.guard';
 import { SettingsComponent } from './settings/settings.component';
 import { EventsComponent } from './events/events.component';
+import { WebComponent } from './web/web.component';
 
 export const routes: Routes = [
   { path: '', component: LoginComponent },
@@ -18,6 +19,7 @@ export const routes: Routes = [
   { path: 'customers', component: CustomersComponent, canActivate: [AuthGuard, ProjectGuard] },
   { path: 'settings', component: SettingsComponent, canActivate: [AuthGuard, ProjectGuard] },
   { path: 'events', component: EventsComponent, canActivate: [AuthGuard, ProjectGuard] },
+  { path: 'web', component: WebComponent, canActivate: [AuthGuard, ProjectGuard] },
   // Compatibilidad con URLs antiguas con id de proyecto
   { path: 'p/:projectId/customers', redirectTo: 'customers', pathMatch: 'full' },
   { path: 'p/:projectId/settings', redirectTo: 'settings', pathMatch: 'full' },

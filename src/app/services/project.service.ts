@@ -7,6 +7,15 @@ export interface HorarioHabitual {
   dias: number[]; // 1=Lunes ... 7=Domingo
   horaInicio: string; // HH:mm
   horaFin: string; // HH:mm
+  partido?: boolean;
+  horaInicio2?: string;
+  horaFin2?: string;
+}
+
+export interface WebPublica {
+  nombrePublico: string;
+  descripcionPublica: string;
+  fotoUrl?: string; // más adelante
 }
 
 export interface ProjectDto {
@@ -18,7 +27,10 @@ export interface ProjectDto {
   type?: string;
   enabledTabs?: string[];
   allowedTabs?: string[]; // Permisos del usuario invitado (solo se usa si no es owner)
+  ubicacion?: string;
+  servicios?: string[];
   horario?: HorarioHabitual;
+  web?: WebPublica;
   createdAt?: string;
 }
 

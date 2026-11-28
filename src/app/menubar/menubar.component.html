@@ -41,6 +41,13 @@
       </div>
       <span class="nav-label">Calendario</span>
     </div>
+
+    <div class="nav-item" [class.active]="isActive('web')" *ngIf="isEnabled('web')" (click)="goToWeb()">
+      <div class="nav-icon">
+        <i class="fas fa-globe"></i>
+      </div>
+      <span class="nav-label">Web</span>
+    </div>
   </div>
 
   <!-- Usuario y Dropdown -->
@@ -74,7 +81,7 @@
       <!-- Opciones del menú -->
       <div class="dropdown-item" (click)="goToProfile()">
         <i class="fas fa-user"></i>
-        <span>Mi Perfil</span>
+        <span>Mi cuenta</span>
       </div>
       <div class="dropdown-item" (click)="logout()">
         <i class="fas fa-sign-out-alt"></i>

@@ -238,6 +238,10 @@ export class MenubarComponent implements OnInit, OnDestroy {
     this.router.navigate(['/customers']);
   }
 
+  goToWeb() {
+    this.router.navigate(['/web']);
+  }
+
   logout() {
     this.showUserDropdown = false;
     this.authService.logout();
@@ -247,11 +251,11 @@ export class MenubarComponent implements OnInit, OnDestroy {
     this.goToDashboard();
   }
 
-  private readonly visibleNavTabs = new Set(['events', 'customers', 'settings']);
+  private readonly visibleNavTabs = new Set(['events', 'customers', 'settings', 'web']);
 
   isEnabled(tabKey: string): boolean {
     if (!this.visibleNavTabs.has(tabKey)) return false;
-    if (tabKey === 'settings') return this.isProjectOwner;
+    if (tabKey === 'settings' || tabKey === 'web') return this.isProjectOwner;
     if (this.isProjectOwner) {
       if (!this.enabledTabs) return true;
       return this.enabledTabs.has(tabKey);
@@ -271,6 +275,7 @@ export class MenubarComponent implements OnInit, OnDestroy {
       case 'settings': return 'settings';
       case 'events': return 'events';
       case 'customers': return 'customers';
+      case 'web': return 'web';
       default: return tabKey;
     }
   }

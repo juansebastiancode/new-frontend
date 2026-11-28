@@ -929,7 +929,10 @@ export class EventsComponent implements OnInit {
     return {
       dias: Array.isArray(h?.dias) && h!.dias.length ? h!.dias : [1, 2, 3, 4, 5],
       horaInicio: h?.horaInicio || '09:00',
-      horaFin: h?.horaFin || '18:00'
+      horaFin: h?.horaFin || '18:00',
+      partido: !!h?.partido,
+      horaInicio2: h?.horaInicio2 || '16:00',
+      horaFin2: h?.horaFin2 || '20:00'
     };
   }
 
@@ -944,11 +947,18 @@ export class EventsComponent implements OnInit {
       const [hh, mm] = (value || '00:00').split(':').map(Number);
       return (hh || 0) * 60 + (mm || 0);
     };
+    const inRange = (slot: number, startStr: string, endStr: string) => {
+      const start = toMinutes(startStr);
+      const end = toMinutes(endStr);
+      if (end <= start) return slot >= start || slot < end;
+      return slot >= start && slot < end;
+    };
+
     const slot = toMinutes(hour);
-    const start = toMinutes(this.horario.horaInicio);
-    const end = toMinutes(this.horario.horaFin);
-    if (end <= start) return slot >= start || slot < end;
-    return slot >= start && slot < end;
+    const first = inRange(slot, this.horario.horaInicio, this.horario.horaFin);
+    if (!this.horario.partido) return first;
+    const second = inRange(slot, this.horario.horaInicio2 || '16:00', this.horario.horaFin2 || '20:00');
+    return first || second;
   }
 
   isBookableSlot(date: Date, hour: string): boolean {

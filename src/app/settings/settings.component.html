@@ -20,6 +20,63 @@
       </div>
 
       <div class="card schedule-card">
+        <h3>Ubicación</h3>
+        <p class="schedule-hint">Dirección o zona que verán en tu web pública.</p>
+        <div class="schedule-block ubicacion-wrap" (click)="$event.stopPropagation()">
+          <input
+            class="text-field"
+            type="text"
+            [(ngModel)]="ubicacion"
+            (ngModelChange)="onUbicacionChange()"
+            (focus)="onUbicacionFocus()"
+            autocomplete="off"
+            placeholder="Calle, ciudad, provincia..."
+          />
+          <div class="ubicacion-dropdown" *ngIf="showUbicacionSugerencias || buscandoUbicacion">
+            <div class="ubicacion-loading" *ngIf="buscandoUbicacion && !ubicacionSugerencias.length">Buscando sitios...</div>
+            <button
+              type="button"
+              class="ubicacion-option"
+              *ngFor="let s of ubicacionSugerencias"
+              (mousedown)="selectUbicacion(s, $event)"
+            >
+              <span class="ubicacion-option-main">{{ s.label }}</span>
+              <span class="ubicacion-option-sec" *ngIf="s.secondary">{{ s.secondary }}</span>
+            </button>
+            <div class="ubicacion-empty" *ngIf="!buscandoUbicacion && !ubicacionSugerencias.length">
+              Sin resultados
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card schedule-card">
+        <h3>Servicios</h3>
+        <p class="schedule-hint">Añade todos los servicios que ofreces.</p>
+        <div class="schedule-block services-add">
+          <input
+            class="text-field"
+            type="text"
+            [(ngModel)]="nuevoServicio"
+            (keydown.enter)="$event.preventDefault(); addServicio()"
+            placeholder="Ej: Corte, Color, Consulta..."
+          />
+          <button type="button" class="add-service-btn" (click)="addServicio()" [disabled]="!nuevoServicio.trim()">
+            Añadir
+          </button>
+        </div>
+        <div class="services-list" *ngIf="servicios.length">
+          <div class="service-chip" *ngFor="let s of servicios; let i = index">
+            <span>{{ s }}</span>
+            <button type="button" class="remove-service" (click)="removeServicio(i)" aria-label="Eliminar servicio">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+        </div>
+        <p class="schedule-hint" *ngIf="!servicios.length">Todavía no hay servicios.</p>
+      </div>
+
+      <div class="card schedule-card">
         <h3>Horario habitual</h3>
         <p class="schedule-hint">Los días y horas fuera de este horario se verán más apagados en el calendario.</p>
 
@@ -38,14 +95,38 @@
           </div>
         </div>
 
-        <div class="schedule-block hours-row">
-          <div class="hour-field">
-            <label class="schedule-label">Desde</label>
-            <input type="time" [(ngModel)]="horario.horaInicio" (ngModelChange)="onHorarioChange()" />
+        <div class="schedule-block">
+          <label class="check-partido">
+            <input type="checkbox" [(ngModel)]="horario.partido" (ngModelChange)="onHorarioChange()" />
+            <span>Horario partido</span>
+          </label>
+        </div>
+
+        <div class="schedule-block">
+          <label class="schedule-label" *ngIf="horario.partido">Mañana</label>
+          <div class="hours-row">
+            <div class="hour-field">
+              <label class="schedule-label">Desde</label>
+              <input type="time" [(ngModel)]="horario.horaInicio" (ngModelChange)="onHorarioChange()" />
+            </div>
+            <div class="hour-field">
+              <label class="schedule-label">Hasta</label>
+              <input type="time" [(ngModel)]="horario.horaFin" (ngModelChange)="onHorarioChange()" />
+            </div>
           </div>
-          <div class="hour-field">
-            <label class="schedule-label">Hasta</label>
-            <input type="time" [(ngModel)]="horario.horaFin" (ngModelChange)="onHorarioChange()" />
+        </div>
+
+        <div class="schedule-block" *ngIf="horario.partido">
+          <label class="schedule-label">Tarde</label>
+          <div class="hours-row">
+            <div class="hour-field">
+              <label class="schedule-label">Desde</label>
+              <input type="time" [(ngModel)]="horario.horaInicio2" (ngModelChange)="onHorarioChange()" />
+            </div>
+            <div class="hour-field">
+              <label class="schedule-label">Hasta</label>
+              <input type="time" [(ngModel)]="horario.horaFin2" (ngModelChange)="onHorarioChange()" />
+            </div>
           </div>
         </div>
       </div>
@@ -132,6 +213,127 @@
   .hour-field input[type="time"]:focus {
     border-color: #111;
   }
+  .check-partido {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #111;
+    cursor: pointer;
+    user-select: none;
+  }
+  .check-partido input {
+    width: 16px;
+    height: 16px;
+    accent-color: #111;
+    cursor: pointer;
+  }
+  .text-field {
+    width: 100%;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 14px;
+    outline: none;
+    background: #fff;
+    color: #111;
+    box-sizing: border-box;
+  }
+  .text-field:focus { border-color: #111; }
+  .ubicacion-wrap { position: relative; }
+  .ubicacion-dropdown {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 6px);
+    z-index: 20;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.08);
+    overflow: hidden;
+    max-height: 280px;
+    overflow-y: auto;
+  }
+  .ubicacion-option {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    text-align: left;
+    border: none;
+    background: #fff;
+    padding: 10px 12px;
+    cursor: pointer;
+    border-bottom: 1px solid #f3f4f6;
+  }
+  .ubicacion-option:last-child { border-bottom: none; }
+  .ubicacion-option:hover { background: #f9fafb; }
+  .ubicacion-option-main {
+    font-size: 14px;
+    font-weight: 600;
+    color: #111;
+  }
+  .ubicacion-option-sec {
+    font-size: 12px;
+    color: #6b7280;
+  }
+  .ubicacion-loading,
+  .ubicacion-empty {
+    padding: 10px 12px;
+    font-size: 13px;
+    color: #6b7280;
+  }
+  .services-add {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .services-add .text-field { flex: 1; }
+  .add-service-btn {
+    border: none;
+    background: #111;
+    color: #fff;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .add-service-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .services-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .service-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #f3f4f6;
+    border-radius: 999px;
+    padding: 8px 10px 8px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #111;
+  }
+  .remove-service {
+    border: none;
+    background: transparent;
+    color: #6b7280;
+    cursor: pointer;
+    padding: 0;
+    width: 18px;
+    height: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .remove-service:hover { color: #111; }
 
   @media (max-width: 768px) { .main-content { margin-left: 0; } }
 </style>

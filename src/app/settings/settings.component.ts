@@ -8,8 +8,15 @@ import { FormsModule } from '@angular/forms';
 import { ProjectService, ProjectDto, HorarioHabitual } from '../services/project.service';
 import { InvitationsService } from '../services/invitations.service';
 import { AuthService } from '../services/auth.service';
-import { Subject } from 'rxjs';
-import { debounceTime } from 'rxjs/operators';
+import { HttpClient } from '@angular/common/http';
+import { Subject, Subscription, of } from 'rxjs';
+import { debounceTime, distinctUntilChanged, switchMap, catchError } from 'rxjs/operators';
+import { environment } from '../../environments/environment';
+
+export interface UbicacionSugerencia {
+  label: string;
+  secondary?: string;
+}
 
 @Component({
   selector: 'app-settings',
@@ -26,6 +33,8 @@ export class SettingsComponent implements OnInit, OnDestroy {
   loadError: string = '';
   projectForm: Partial<ProjectDto> = { name: '', sector: '', description: '', type: '', enabledTabs: [] };
   private saveSubject = new Subject<void>();
+  private ubicacionSearch$ = new Subject<string>();
+  private ubicacionSearchSub?: Subscription;
   projectCreatedAt: string | undefined;
   availableTabs: { key: string; label: string }[] = [
     { key: 'customers', label: 'Clientes' },
@@ -47,15 +56,26 @@ export class SettingsComponent implements OnInit, OnDestroy {
   horario: HorarioHabitual = {
     dias: [1, 2, 3, 4, 5],
     horaInicio: '09:00',
-    horaFin: '18:00'
+    horaFin: '14:00',
+    partido: false,
+    horaInicio2: '16:00',
+    horaFin2: '20:00'
   };
+  ubicacion = '';
+  ubicacionSugerencias: UbicacionSugerencia[] = [];
+  showUbicacionSugerencias = false;
+  buscandoUbicacion = false;
+  private selectingUbicacion = false;
+  servicios: string[] = [];
+  nuevoServicio = '';
 
   constructor(
     private route: ActivatedRoute,
     public projectCtx: ProjectContextService,
     private projectService: ProjectService,
     private invitationsService: InvitationsService,
-    private auth: AuthService
+    private auth: AuthService,
+    private http: HttpClient
   ) {
     this.projectId = this.route.snapshot.paramMap.get('projectId');
     const current = this.projectCtx.getCurrent();
@@ -75,6 +95,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
         this.projectForm.enabledTabs = this.availableTabs.map(t => t.key);
       }
       this.loadHorarioFromProject(current);
+      this.loadUbicacionServicios(current);
     }
   }
 
@@ -82,19 +103,104 @@ export class SettingsComponent implements OnInit, OnDestroy {
     this.saveSubject.pipe(debounceTime(1000)).subscribe(() => {
       this.save();
     });
+    this.ubicacionSearchSub = this.ubicacionSearch$.pipe(
+      debounceTime(350),
+      distinctUntilChanged(),
+      switchMap((query) => {
+        const q = (query || '').trim();
+        if (q.length < 2) {
+          this.buscandoUbicacion = false;
+          this.ubicacionSugerencias = [];
+          this.showUbicacionSugerencias = false;
+          return of([] as UbicacionSugerencia[]);
+        }
+        this.buscandoUbicacion = true;
+        this.showUbicacionSugerencias = true;
+        const url = `${environment.apiUrl}/places?q=${encodeURIComponent(q)}`;
+        return this.http.get<UbicacionSugerencia[]>(url).pipe(
+          catchError(() => of([] as UbicacionSugerencia[]))
+        );
+      })
+    ).subscribe((sugerencias) => {
+      this.buscandoUbicacion = false;
+      this.ubicacionSugerencias = Array.isArray(sugerencias) ? sugerencias : [];
+      this.showUbicacionSugerencias = this.ubicacionSugerencias.length > 0 || this.buscandoUbicacion;
+    });
     const proj = this.projectCtx.getCurrent();
     const projId = this.projectId || (proj as any)?._id;
     if (projId) {
       this.loadMembers(projId);
-      if (!(proj as any)?.horario) {
-        this.projectService.getProjectById(projId).subscribe({
-          next: (p) => {
-            this.loadHorarioFromProject(p);
-            this.projectCtx.setProject(p);
-          }
-        });
-      }
+      this.projectService.getProjectById(projId).subscribe({
+        next: (p) => {
+          this.loadHorarioFromProject(p);
+          this.loadUbicacionServicios(p);
+          this.projectCtx.setProject(p);
+        }
+      });
     }
+  }
+
+  onUbicacionChange() {
+    this.projectForm.ubicacion = this.ubicacion;
+    const current = this.projectCtx.getCurrent();
+    if (current) {
+      this.projectCtx.setProject({ ...(current as any), ubicacion: this.ubicacion } as any);
+    }
+    this.onFormChange();
+    if (this.selectingUbicacion) return;
+    this.ubicacionSearch$.next(this.ubicacion);
+  }
+
+  onUbicacionFocus() {
+    if (this.ubicacionSugerencias.length) {
+      this.showUbicacionSugerencias = true;
+    } else if ((this.ubicacion || '').trim().length >= 2) {
+      this.ubicacionSearch$.next(this.ubicacion);
+    }
+  }
+
+  selectUbicacion(sugerencia: UbicacionSugerencia, event?: Event) {
+    event?.preventDefault();
+    event?.stopPropagation();
+    this.selectingUbicacion = true;
+    this.ubicacion = sugerencia.label;
+    this.showUbicacionSugerencias = false;
+    this.ubicacionSugerencias = [];
+    this.onUbicacionChange();
+    setTimeout(() => { this.selectingUbicacion = false; }, 0);
+  }
+
+  addServicio() {
+    const value = this.nuevoServicio.trim();
+    if (!value) return;
+    if (this.servicios.some(s => s.toLowerCase() === value.toLowerCase())) {
+      this.nuevoServicio = '';
+      return;
+    }
+    this.servicios = [...this.servicios, value];
+    this.nuevoServicio = '';
+    this.syncServicios();
+  }
+
+  removeServicio(index: number) {
+    this.servicios = this.servicios.filter((_, i) => i !== index);
+    this.syncServicios();
+  }
+
+  private syncServicios() {
+    this.projectForm.servicios = [...this.servicios];
+    const current = this.projectCtx.getCurrent();
+    if (current) {
+      this.projectCtx.setProject({ ...(current as any), servicios: [...this.servicios] } as any);
+    }
+    this.onFormChange();
+  }
+
+  private loadUbicacionServicios(project: Partial<ProjectDto> | null) {
+    this.ubicacion = project?.ubicacion || '';
+    this.servicios = Array.isArray(project?.servicios) ? [...project!.servicios!] : [];
+    this.projectForm.ubicacion = this.ubicacion;
+    this.projectForm.servicios = [...this.servicios];
   }
 
   isDaySelected(day: number): boolean {
@@ -110,10 +216,17 @@ export class SettingsComponent implements OnInit, OnDestroy {
   }
 
   onHorarioChange() {
+    if (this.horario.partido) {
+      if (!this.horario.horaInicio2) this.horario.horaInicio2 = '16:00';
+      if (!this.horario.horaFin2) this.horario.horaFin2 = '20:00';
+    }
     this.projectForm.horario = {
       dias: [...this.horario.dias],
       horaInicio: this.horario.horaInicio,
-      horaFin: this.horario.horaFin
+      horaFin: this.horario.horaFin,
+      partido: !!this.horario.partido,
+      horaInicio2: this.horario.horaInicio2 || '16:00',
+      horaFin2: this.horario.horaFin2 || '20:00'
     };
     const current = this.projectCtx.getCurrent();
     if (current) {
@@ -127,13 +240,18 @@ export class SettingsComponent implements OnInit, OnDestroy {
     this.horario = {
       dias: Array.isArray(h?.dias) && h!.dias.length ? [...h!.dias] : [1, 2, 3, 4, 5],
       horaInicio: h?.horaInicio || '09:00',
-      horaFin: h?.horaFin || '18:00'
+      horaFin: h?.horaFin || (h?.partido ? '14:00' : '18:00'),
+      partido: !!h?.partido,
+      horaInicio2: h?.horaInicio2 || '16:00',
+      horaFin2: h?.horaFin2 || '20:00'
     };
     this.projectForm.horario = { ...this.horario, dias: [...this.horario.dias] };
   }
 
   ngOnDestroy() {
     this.saveSubject.complete();
+    this.ubicacionSearch$.complete();
+    this.ubicacionSearchSub?.unsubscribe();
   }
 
   // Participantes
@@ -207,6 +325,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
   @HostListener('document:click')
   onDocClick() {
     this.openDropdownEmail = null;
+    this.showUbicacionSugerencias = false;
   }
 
   openInviteModal() {
