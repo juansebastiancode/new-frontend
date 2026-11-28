@@ -266,6 +266,7 @@ interface MonthPreview {
       height: 100vh;
       background: #fff;
       position: relative;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
     }
 
     .main-content {
@@ -445,7 +446,7 @@ interface MonthPreview {
       height: 32px;
       border-radius: 999px;
       font-size: 16px;
-      font-weight: 650;
+      font-weight: 600;
       color: #111;
     }
 
