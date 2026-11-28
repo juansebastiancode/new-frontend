@@ -28,35 +28,6 @@
       <span class="nav-label">Ajustes</span>
     </div>
 
-    <div class="nav-item" [class.active]="isActive('roadmap')" *ngIf="isEnabled('roadmap')" (click)="goToRoadmap()">
-      <div class="nav-icon">
-        <i class="fas fa-flag"></i>
-      </div>
-      <span class="nav-label">Roadmap</span>
-    </div>
-
-    <div class="nav-item" [class.active]="isActive('statistics')" *ngIf="isEnabled('statistics')" (click)="goToStats()">
-      <div class="nav-icon">
-        <i class="fas fa-chart-bar"></i>
-      </div>
-      <span class="nav-label">Estadísticas</span>
-    </div>
-
-    <div class="nav-item" [class.active]="isActive('map')" *ngIf="isEnabled('map')" (click)="goToMap()">
-      <div class="nav-icon">
-        <i class="fas fa-map"></i>
-      </div>
-      <span class="nav-label">Mapa</span>
-    </div>
-
-
-    <div class="nav-item" [class.active]="isActive('inventory')" *ngIf="isEnabled('inventory')" (click)="goToInventory()">
-      <div class="nav-icon">
-        <i class="fas fa-clipboard"></i>
-      </div>
-      <span class="nav-label">Inventario</span>
-    </div>
-
     <div class="nav-item" [class.active]="isActive('customers')" *ngIf="isEnabled('customers')" (click)="goToCustomers()">
       <div class="nav-icon">
         <i class="fas fa-user"></i>
@@ -64,95 +35,11 @@
       <span class="nav-label">Clientes</span>
     </div>
 
-    <div class="nav-item" [class.active]="isActive('orders')" *ngIf="isEnabled('orders')" (click)="goToOrders()">
-      <div class="nav-icon">
-        <i class="fas fa-box"></i>
-      </div>
-      <span class="nav-label">Pedidos</span>
-    </div>
-
-    <div class="nav-item" [class.active]="isActive('tasks')" *ngIf="isEnabled('tasks')" (click)="goToTasks()">
-      <div class="nav-icon">
-        <i class="fas fa-square-check"></i>
-      </div>
-      <span class="nav-label">Tareas</span>
-    </div>
-
     <div class="nav-item" [class.active]="isActive('events')" *ngIf="isEnabled('events')" (click)="goToEvents()">
       <div class="nav-icon">
         <i class="fas fa-calendar"></i>
       </div>
       <span class="nav-label">Calendario</span>
-    </div>
-
-    <div class="nav-item" [class.active]="isActive('meetings')" *ngIf="isEnabled('meetings')" (click)="goToMeetings()">
-      <div class="nav-icon">
-        <i class="fas fa-calendar-check"></i>
-      </div>
-      <span class="nav-label">Reuniones</span>
-    </div>
-
-    <div class="nav-item" [class.active]="isActive('invoices')" *ngIf="isEnabled('invoices')" (click)="goToInvoices()">
-      <div class="nav-icon">
-        <i class="fas fa-file-lines"></i>
-      </div>
-      <span class="nav-label">Facturas</span>
-    </div>
-
-    <div class="nav-item" [class.active]="isActive('financials')" *ngIf="isEnabled('financials')" (click)="goToAccounts()">
-      <div class="nav-icon">
-        <i class="fas fa-dollar"></i>
-      </div>
-      <span class="nav-label">Movimientos</span>
-    </div>
-
-    <div class="nav-item" [class.active]="isActive('budgets')" *ngIf="isEnabled('budgets')" (click)="goToBudgets()">
-      <div class="nav-icon">
-        <i class="fas fa-file-lines"></i>
-      </div>
-      <span class="nav-label">Presupuestos</span>
-    </div>
-
-    <div class="nav-item" [class.active]="isActive('credentials')" *ngIf="isEnabled('credentials')" (click)="goToCredentials()">
-      <div class="nav-icon">
-        <i class="far fa-id-card"></i>
-      </div>
-      <span class="nav-label">Credenciales</span>
-    </div>
-
-    <div class="nav-item" [class.active]="isActive('technology')" *ngIf="isEnabled('technology')" (click)="goToTechnology()">
-      <div class="nav-icon">
-        <i class="fas fa-laptop"></i>
-      </div>
-        <span class="nav-label">Tecnología</span>
-    </div>
-
-    <div class="nav-item" [class.active]="isActive('documents')" *ngIf="isEnabled('documents')" (click)="goToDocuments()">
-      <div class="nav-icon">
-        <i class="far fa-file"></i>
-      </div>
-      <span class="nav-label">Documentos</span>
-    </div>
-
-    <div class="nav-item" [class.active]="isActive('legal')" *ngIf="isEnabled('legal')" (click)="goToLegal()">
-      <div class="nav-icon">
-        <i class="fas fa-gavel"></i>
-      </div>
-      <span class="nav-label">Legal</span>
-    </div>
-
-    <div class="nav-item" [class.active]="isActive('marketing')" *ngIf="isEnabled('marketing')" (click)="goToMarketing()">
-      <div class="nav-icon">
-        <i class="fas fa-star"></i>
-      </div>
-      <span class="nav-label">Marketing</span>
-    </div>
-
-    <div class="nav-item" [class.active]="isActive('rnd')" *ngIf="isEnabled('rnd')" (click)="goToRnd()">
-      <div class="nav-icon">
-        <i class="fas fa-lightbulb"></i>
-      </div>
-      <span class="nav-label">I+D</span>
     </div>
   </div>
 

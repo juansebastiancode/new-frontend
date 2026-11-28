@@ -232,120 +232,16 @@ export class MenubarComponent implements OnInit, OnDestroy {
     this.router.navigate(['/dashboard']);
   }
 
-  goToCredentials() {
-    const proj = this.projectCtx.getCurrent();
-    if (proj?._id) this.router.navigate(['/p', proj._id, 'credentials']);
-    else this.router.navigate(['/credentials']);
-  }
-
-  goToMeetings() {
-    const proj = this.projectCtx.getCurrent();
-    if (proj?._id) this.router.navigate(['/p', proj._id, 'meetings']);
-    else this.router.navigate(['/meetings']);
-  }
-
-  goToDocuments() {
-    const proj = this.projectCtx.getCurrent();
-    if (proj?._id) this.router.navigate(['/p', proj._id, 'documents']);
-    else this.router.navigate(['/documents']);
-  }
-
-  goToTechnology() {
-    const proj = this.projectCtx.getCurrent();
-    if (proj?._id) this.router.navigate(['/p', proj._id, 'technology']);
-    else this.router.navigate(['/technology']);
-  }
-
-  goToRnd() {
-    const proj = this.projectCtx.getCurrent();
-    if (proj?._id) this.router.navigate(['/p', proj._id, 'rnd']);
-    else this.router.navigate(['/rnd']);
-  }
-
-  goToAccounts() {
-    const proj = this.projectCtx.getCurrent();
-    if (proj?._id) this.router.navigate(['/p', proj._id, 'financials']);
-    else this.router.navigate(['/financials']);
-  }
-
-  goToBudgets() {
-    const proj = this.projectCtx.getCurrent();
-    if (proj?._id) this.router.navigate(['/p', proj._id, 'budgets']);
-    else this.router.navigate(['/budgets']);
-  }
-
-  goToLegal() {
-    const proj = this.projectCtx.getCurrent();
-    if (proj?._id) this.router.navigate(['/p', proj._id, 'legal']);
-    else this.router.navigate(['/legal']);
-  }
-
-  goToStats() {
-    const proj = this.projectCtx.getCurrent();
-    if (proj?._id) this.router.navigate(['/p', proj._id, 'statistics']);
-    else this.router.navigate(['/statistics']);
-  }
-
-  goToWallet() {
-    const proj = this.projectCtx.getCurrent();
-    if (proj?._id) this.router.navigate(['/p', proj._id, 'invoices']);
-    else this.router.navigate(['/invoices']);
-  }
-
   goToSettings() {
     const proj = this.projectCtx.getCurrent();
     if (proj?._id) this.router.navigate(['/p', proj._id, 'settings']);
     else this.router.navigate(['/settings']);
   }
 
-  goToInventory() {
-    const proj = this.projectCtx.getCurrent();
-    if (proj?._id) this.router.navigate(['/p', proj._id, 'inventory']);
-    else this.router.navigate(['/inventory']);
-  }
-
-
   goToCustomers() {
     const proj = this.projectCtx.getCurrent();
     if (proj?._id) this.router.navigate(['/p', proj._id, 'customers']);
     else this.router.navigate(['/customers']);
-  }
-
-  goToOrders() {
-    const proj = this.projectCtx.getCurrent();
-    if (proj?._id) this.router.navigate(['/p', proj._id, 'orders']);
-    else this.router.navigate(['/orders']);
-  }
-
-  goToMarketing() {
-    const proj = this.projectCtx.getCurrent();
-    if (proj?._id) this.router.navigate(['/p', proj._id, 'marketing']);
-    else this.router.navigate(['/marketing']);
-  }
-
-
-  goToInvoices() {
-    const proj = this.projectCtx.getCurrent();
-    if (proj?._id) this.router.navigate(['/p', proj._id, 'invoices']);
-    else this.router.navigate(['/invoices']);
-  }
-
-  goToRoadmap() {
-    const proj = this.projectCtx.getCurrent();
-    if (proj?._id) this.router.navigate(['/p', proj._id, 'roadmap']);
-    else this.router.navigate(['/roadmap']);
-  }
-
-  goToTasks() {
-    const proj = this.projectCtx.getCurrent();
-    if (proj?._id) this.router.navigate(['/p', proj._id, 'tasks']);
-    else this.router.navigate(['/tasks']);
-  }
-
-  goToMap() {
-    const proj = this.projectCtx.getCurrent();
-    if (proj?._id) this.router.navigate(['/p', proj._id, 'map']);
-    else this.router.navigate(['/map']);
   }
 
   logout() {
@@ -359,20 +255,16 @@ export class MenubarComponent implements OnInit, OnDestroy {
     this.router.navigate(['/dashboard']);
   }
 
-  // Solo mostrar estos tres en la barra (el resto se mantiene en el código)
   private readonly visibleNavTabs = new Set(['events', 'customers', 'settings']);
 
-  // Visibilidad y estado activo
   isEnabled(tabKey: string): boolean {
     if (!this.visibleNavTabs.has(tabKey)) return false;
     if (tabKey === 'settings') return this.isProjectOwner;
-    // Si es propietario, usa la configuración de enabledTabs
     if (this.isProjectOwner) {
       if (!this.enabledTabs) return true;
       return this.enabledTabs.has(tabKey);
     }
-    // Si es invitado, verificar permisos específicos
-    if (!this.userAllowedTabs) return false; // Si no hay permisos configurados, no mostrar nada
+    if (!this.userAllowedTabs) return false;
     return this.userAllowedTabs.has(tabKey);
   }
 
@@ -385,21 +277,8 @@ export class MenubarComponent implements OnInit, OnDestroy {
   private keyToSegment(tabKey: string): string {
     switch (tabKey) {
       case 'settings': return 'settings';
-      case 'roadmap': return 'roadmap';
-      case 'tasks': return 'tasks';
-      case 'map': return 'map';
       case 'events': return 'events';
-      case 'inventory': return 'inventory';
       case 'customers': return 'customers';
-      case 'marketing': return 'marketing';
-      case 'invoices': return 'invoices';
-      case 'credentials': return 'credentials';
-      case 'documents': return 'documents';
-      case 'technology': return 'technology';
-      case 'rnd': return 'rnd';
-      case 'financials': return 'financials';
-      case 'budgets': return 'budgets';
-      case 'legal': return 'legal';
       default: return tabKey;
     }
   }

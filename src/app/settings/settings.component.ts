@@ -28,32 +28,10 @@ export class SettingsComponent implements OnInit, OnDestroy {
   private saveSubject = new Subject<void>();
   projectCreatedAt: string | undefined;
   availableTabs: { key: string; label: string }[] = [
-    { key: 'roadmap', label: 'Roadmap' },
-    { key: 'statistics', label: 'Estadísticas' },
-    { key: 'map', label: 'Mapa' },
-    { key: 'inventory', label: 'Inventario' },
     { key: 'customers', label: 'Clientes' },
-    { key: 'orders', label: 'Pedidos' },
-    { key: 'tasks', label: 'Tareas' },
     { key: 'events', label: 'Calendario' },
-    { key: 'meetings', label: 'Reuniones' },
-    { key: 'credentials', label: 'Credenciales' },
-    { key: 'technology', label: 'Tecnología' },
-    { key: 'documents', label: 'Documentos' },
-    { key: 'invoices', label: 'Facturas' },
-    { key: 'financials', label: 'Movimientos' },
-    { key: 'budgets', label: 'Presupuestos' },
-    { key: 'marketing', label: 'Marketing' },
-    { key: 'rnd', label: 'I+D' },
-    { key: 'legal', label: 'Legal' }
+    { key: 'settings', label: 'Ajustes' }
   ];
-
-  estrategiaTabs: { key: string; label: string }[] = this.availableTabs.filter(t => ['roadmap', 'statistics'].includes(t.key));
-  operacionesTabs: { key: string; label: string }[] = this.availableTabs.filter(t => ['map', 'inventory', 'customers', 'orders'].includes(t.key));
-  organizacionTabs: { key: string; label: string }[] = this.availableTabs.filter(t => ['tasks', 'events', 'meetings'].includes(t.key));
-  recursosTabs: { key: string; label: string }[] = this.availableTabs.filter(t => ['credentials', 'technology', 'documents', 'legal'].includes(t.key));
-  finanzasTabs: { key: string; label: string }[] = this.availableTabs.filter(t => ['invoices', 'financials', 'budgets'].includes(t.key));
-  crecimientoTabs: { key: string; label: string }[] = this.availableTabs.filter(t => ['marketing', 'rnd'].includes(t.key));
   showDeleteModal = false;
 
   constructor(

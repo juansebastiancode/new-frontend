@@ -269,11 +269,9 @@ export class DashboardComponent {
     const allowedTabs = (p as any).allowedTabs as string[] | undefined;
     const mongoUserId = this.auth.getMongoUserId ? this.auth.getMongoUserId() : null;
     const isOwner = mongoUserId && (p as any).userId && String((p as any).userId) === String(mongoUserId);
-    const validTabsOrder = [
-      'roadmap','statistics','map','inventory','customers','orders','tasks','events','meetings','credentials','technology','documents','invoices','financials','budgets','marketing','rnd','legal','team','settings'
-    ];
-    // Si es propietario, navegar por defecto a Ajustes
-    let targetTab = isOwner ? 'settings' : 'inventory';
+    const validTabsOrder = ['events', 'customers', 'settings'];
+    // Si es propietario, navegar por defecto a Calendario
+    let targetTab = isOwner ? 'events' : 'events';
     if (Array.isArray(allowedTabs) && allowedTabs.length > 0) {
       const firstAllowed = allowedTabs.find(t => validTabsOrder.includes(t));
       if (!isOwner && firstAllowed) targetTab = firstAllowed;
