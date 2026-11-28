@@ -83,6 +83,7 @@ export class AuthService {
     try {
       const userCredential = await signInWithEmailAndPassword(this.auth, email, password);
       const user = userCredential.user;
+      this.resetCalendarCache();
       this.router.navigate(['/dashboard']);
       return user;
     } catch (error) {
@@ -95,10 +96,17 @@ export class AuthService {
       await signOut(this.auth);
       // Limpiar manualmente por si acaso onAuthStateChanged no se dispara rápido
       this.projectCtx.clear();
+      this.resetCalendarCache();
       this.router.navigate(['/']);
     } catch (error) {
       throw error;
     }
+  }
+
+  private resetCalendarCache() {
+    try {
+      localStorage.removeItem('calendarViewState');
+    } catch {}
   }
 
   getCurrentUser(): User | null {
@@ -117,6 +125,7 @@ export class AuthService {
       provider.setCustomParameters({ prompt: 'select_account' });
       const userCredential = await signInWithPopup(this.auth, provider);
       const user = userCredential.user;
+      this.resetCalendarCache();
       this.router.navigate(['/dashboard']);
       return user;
     } catch (error) {

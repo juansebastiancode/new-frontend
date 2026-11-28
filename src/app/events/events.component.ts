@@ -1,7 +1,11 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { MenubarComponent } from '../menubar/menubar.component';
 import { ProfileComponent } from '../profile/profile.component';
+import { ProjectContextService } from '../services/project-context.service';
+import { CustomersService, CustomerDto } from '../services/customers.service';
+import { CitasService, CitaDto } from '../services/citas.service';
 
 type CalendarView = 'day' | 'week' | 'month' | 'year';
 
@@ -11,6 +15,7 @@ interface CalendarDay {
   inCurrentMonth: boolean;
   isToday: boolean;
   isSelected: boolean;
+  citas: CitaDto[];
 }
 
 interface MonthPreview {
@@ -23,7 +28,7 @@ interface MonthPreview {
 @Component({
   selector: 'app-events',
   standalone: true,
-  imports: [CommonModule, MenubarComponent, ProfileComponent],
+  imports: [CommonModule, FormsModule, MenubarComponent, ProfileComponent],
   template: `
     <div class="calendar-page">
       <app-menubar (profileClick)="toggleProfile()"></app-menubar>
@@ -51,6 +56,10 @@ interface MonthPreview {
                 <button class="nav-btn" type="button" (click)="next()" aria-label="Siguiente">
                   <i class="fas fa-chevron-right"></i>
                 </button>
+                <button class="create-btn" type="button" (click)="openCreateModal()">
+                  <i class="fas fa-plus"></i>
+                  Nueva cita
+                </button>
               </div>
             </div>
           </header>
@@ -65,9 +74,15 @@ interface MonthPreview {
               [class.outside]="!cell.inCurrentMonth"
               [class.today]="cell.isToday"
               [class.selected]="cell.isSelected"
-              (click)="selectDay(cell.date)"
+              (click)="onMonthDayClick(cell)"
             >
               <span class="day-number">{{ cell.day }}</span>
+              <div class="cita-list" *ngIf="cell.citas.length">
+                <div class="cita-chip" *ngFor="let cita of cell.citas.slice(0, 3)">
+                  {{ cita.hora }} · {{ getClienteNombre(cita) }}
+                </div>
+                <div class="cita-more" *ngIf="cell.citas.length > 3">+{{ cell.citas.length - 3 }} más</div>
+              </div>
             </button>
           </div>
 
@@ -89,7 +104,20 @@ interface MonthPreview {
                 <span class="week-weekday">{{ day.weekday }}</span>
                 <span class="week-day-number">{{ day.day }}</span>
               </button>
-              <div class="hour-slot" *ngFor="let hour of hours"></div>
+              <button
+                type="button"
+                class="hour-slot"
+                *ngFor="let hour of hours"
+                (click)="openCreateModal(day.date, hour)"
+              >
+                <div
+                  class="cita-block"
+                  *ngFor="let cita of getCitasForDateHour(day.date, hour)"
+                  (click)="$event.stopPropagation()"
+                >
+                  {{ getClienteNombre(cita) }} · {{ cita.tipo }}
+                </div>
+              </button>
             </div>
           </div>
 
@@ -99,7 +127,20 @@ interface MonthPreview {
               <div class="hour-label" *ngFor="let hour of hours">{{ hour }}</div>
             </div>
             <div class="day-slots">
-              <div class="hour-slot" *ngFor="let hour of hours"></div>
+              <button
+                type="button"
+                class="hour-slot"
+                *ngFor="let hour of hours"
+                (click)="openCreateModal(cursor, hour)"
+              >
+                <div
+                  class="cita-block"
+                  *ngFor="let cita of getCitasForDateHour(cursor, hour)"
+                  (click)="$event.stopPropagation()"
+                >
+                  <strong>{{ cita.hora }}</strong> · {{ getClienteNombre(cita) }} · {{ cita.tipo }}
+                </div>
+              </button>
               <div class="now-line" *ngIf="isSelectedToday" [style.top.%]="nowPercent"></div>
             </div>
           </div>
@@ -124,12 +165,98 @@ interface MonthPreview {
                   [class.outside]="!cell.inCurrentMonth"
                   [class.today]="cell.isToday"
                   [class.selected]="cell.isSelected"
+                  [class.has-cita]="cell.citas.length > 0"
                 >{{ cell.inCurrentMonth ? cell.day : '' }}</span>
               </div>
             </button>
           </div>
         </div>
       </div>
+
+      <!-- Modal nueva cita -->
+      <div class="modal-backdrop" *ngIf="showModal" (click)="closeModal()">
+        <div class="modal-content" (click)="$event.stopPropagation()">
+          <h3>Nueva cita</h3>
+          <div class="modal-form">
+            <div class="form-row">
+              <div class="form-group">
+                <label>Fecha *</label>
+                <input type="date" [(ngModel)]="form.fecha" />
+              </div>
+              <div class="form-group">
+                <label>Hora *</label>
+                <input type="time" [(ngModel)]="form.hora" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Cliente *</label>
+              <div class="cliente-row">
+                <select [(ngModel)]="form.cliente" [disabled]="showNewCliente">
+                  <option value="">Selecciona un cliente</option>
+                  <option *ngFor="let c of customers" [value]="c._id">{{ c.nombre }}</option>
+                </select>
+                <button
+                  type="button"
+                  class="add-cliente-btn"
+                  (click)="toggleNewCliente()"
+                  [attr.title]="showNewCliente ? 'Cancelar' : 'Crear cliente'"
+                >
+                  <i class="fas" [class.fa-plus]="!showNewCliente" [class.fa-times]="showNewCliente"></i>
+                </button>
+              </div>
+              <p class="hint" *ngIf="!customers.length && !showNewCliente">No hay clientes. Pulsa + para crear uno ahora.</p>
+
+              <div class="new-cliente-box" *ngIf="showNewCliente">
+                <div class="form-group">
+                  <label>Nombre *</label>
+                  <input type="text" [(ngModel)]="newCliente.nombre" placeholder="Nombre del cliente" />
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" [(ngModel)]="newCliente.email" placeholder="email@ejemplo.com" />
+                  </div>
+                  <div class="form-group">
+                    <label>Teléfono</label>
+                    <input type="text" [(ngModel)]="newCliente.telefono" placeholder="+34 600 000 000" />
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  class="modal-btn primary-btn create-cliente-btn"
+                  (click)="createClienteRapido()"
+                  [disabled]="!newCliente.nombre.trim() || creatingCliente"
+                >
+                  {{ creatingCliente ? 'Creando...' : 'Crear cliente' }}
+                </button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Tipo *</label>
+              <input type="text" [(ngModel)]="form.tipo" placeholder="Ej: consulta, revisión, reunión..." list="tipos-cita" />
+              <datalist id="tipos-cita">
+                <option value="Consulta"></option>
+                <option value="Revisión"></option>
+                <option value="Reunión"></option>
+                <option value="Seguimiento"></option>
+              </datalist>
+            </div>
+          </div>
+          <div class="modal-actions">
+            <button class="modal-btn cancel-btn" type="button" (click)="closeModal()">Cancelar</button>
+            <button
+              class="modal-btn primary-btn"
+              type="button"
+              (click)="saveCita()"
+              [disabled]="!canSave || saving"
+            >
+              {{ saving ? 'Guardando...' : 'Crear cita' }}
+            </button>
+          </div>
+          <span class="error" *ngIf="error">{{ error }}</span>
+        </div>
+      </div>
+
       <app-profile *ngIf="showProfile" (closeProfile)="closeProfile()"></app-profile>
     </div>
   `,
@@ -220,13 +347,14 @@ interface MonthPreview {
     }
 
     .nav-btn,
-    .today-btn {
+    .today-btn,
+    .create-btn {
       border: none;
       background: #f3f4f6;
       color: #111;
       border-radius: 10px;
       cursor: pointer;
-      transition: background 0.15s ease;
+      transition: background 0.15s ease, opacity 0.15s ease;
     }
 
     .nav-btn {
@@ -244,12 +372,22 @@ interface MonthPreview {
       font-weight: 600;
     }
 
-    .nav-btn:hover,
-    .today-btn:hover {
-      background: #e5e7eb;
+    .create-btn {
+      height: 40px;
+      padding: 0 16px;
+      background: #111;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
     }
 
-    /* Mes */
+    .nav-btn:hover,
+    .today-btn:hover { background: #e5e7eb; }
+    .create-btn:hover { opacity: 0.92; }
+
     .month-board {
       flex: 1;
       display: grid;
@@ -274,10 +412,14 @@ interface MonthPreview {
       background: #fafafa;
       border-radius: 16px;
       min-height: 96px;
-      padding: 14px;
+      padding: 12px;
       text-align: left;
       cursor: pointer;
       transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow: hidden;
     }
 
     .day-cell:hover { background: #f3f4f6; transform: translateY(-1px); }
@@ -286,7 +428,10 @@ interface MonthPreview {
       background: #111;
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
     }
-    .day-cell.today .day-number { color: #fff; }
+    .day-cell.today .day-number,
+    .day-cell.today .cita-chip,
+    .day-cell.today .cita-more { color: #fff; }
+    .day-cell.today .cita-chip { background: rgba(255,255,255,0.16); }
     .day-cell.selected:not(.today) {
       box-shadow: inset 0 0 0 2px #111;
       background: #fff;
@@ -304,7 +449,31 @@ interface MonthPreview {
       color: #111;
     }
 
-    /* Semana */
+    .cita-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      width: 100%;
+    }
+
+    .cita-chip {
+      background: #e5e7eb;
+      color: #111;
+      border-radius: 6px;
+      padding: 3px 6px;
+      font-size: 11px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cita-more {
+      font-size: 11px;
+      color: #6b7280;
+      font-weight: 600;
+    }
+
     .week-board {
       display: grid;
       grid-template-columns: 64px repeat(7, 1fr);
@@ -316,7 +485,7 @@ interface MonthPreview {
     .week-time-col,
     .week-day-col {
       display: grid;
-      grid-template-rows: 72px repeat(24, 1fr);
+      grid-template-rows: 72px repeat(24, minmax(28px, 1fr));
       gap: 4px;
       min-height: 720px;
     }
@@ -372,11 +541,32 @@ interface MonthPreview {
 
     .hour-slot {
       background: #fafafa;
+      border: none;
       border-radius: 8px;
       min-height: 28px;
+      padding: 4px;
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      width: 100%;
     }
 
-    /* Día */
+    .hour-slot:hover { background: #f3f4f6; }
+
+    .cita-block {
+      background: #111;
+      color: #fff;
+      border-radius: 6px;
+      padding: 4px 6px;
+      font-size: 11px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     .day-board {
       display: grid;
       grid-template-columns: 72px 1fr;
@@ -387,7 +577,7 @@ interface MonthPreview {
 
     .day-time-col {
       display: grid;
-      grid-template-rows: repeat(24, 1fr);
+      grid-template-rows: repeat(24, minmax(28px, 1fr));
       gap: 4px;
       min-height: 720px;
     }
@@ -395,7 +585,7 @@ interface MonthPreview {
     .day-slots {
       position: relative;
       display: grid;
-      grid-template-rows: repeat(24, 1fr);
+      grid-template-rows: repeat(24, minmax(28px, 1fr));
       gap: 4px;
       min-height: 720px;
     }
@@ -421,7 +611,6 @@ interface MonthPreview {
       background: #ef4444;
     }
 
-    /* Año */
     .year-board {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -497,6 +686,112 @@ interface MonthPreview {
     .mini-day.selected:not(.today) {
       box-shadow: inset 0 0 0 1.5px #111;
     }
+    .mini-day.has-cita:not(.today):not(.outside) {
+      background: #e5e7eb;
+      font-weight: 700;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      z-index: 2000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-content {
+      background: #fff;
+      border-radius: 14px;
+      padding: 24px;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.18);
+    }
+
+    .modal-content h3 {
+      margin: 0 0 18px;
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .form-group { margin-bottom: 14px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-group label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #333;
+    }
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 14px;
+      outline: none;
+      box-sizing: border-box;
+      background: #fff;
+    }
+    .form-group input:focus,
+    .form-group select:focus { border-color: #111; }
+    .hint { margin: 6px 0 0; font-size: 12px; color: #9ca3af; }
+
+    .cliente-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .cliente-row select { flex: 1; }
+    .add-cliente-btn {
+      width: 42px;
+      height: 42px;
+      border: none;
+      border-radius: 8px;
+      background: #111;
+      color: #fff;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .add-cliente-btn:hover { opacity: 0.92; }
+    .new-cliente-box {
+      margin-top: 12px;
+      padding: 12px;
+      background: #f9fafb;
+      border-radius: 10px;
+    }
+    .create-cliente-btn {
+      width: 100%;
+      margin-top: 4px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .modal-btn {
+      padding: 10px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      border: none;
+      font-weight: 600;
+    }
+
+    .cancel-btn { background: #f3f4f6; color: #333; }
+    .primary-btn { background: #111; color: #fff; }
+    .primary-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .error { color: #dc2626; font-size: 13px; display: block; margin-top: 10px; }
 
     @media (max-width: 1100px) {
       .year-board { grid-template-columns: repeat(3, 1fr); }
@@ -509,6 +804,7 @@ interface MonthPreview {
       .day-cell { min-height: 72px; padding: 10px; border-radius: 12px; }
       .year-board { grid-template-columns: repeat(2, 1fr); }
       .week-board { grid-template-columns: 48px repeat(7, 1fr); min-height: 560px; }
+      .form-row { grid-template-columns: 1fr; }
     }
 
     @media (max-width: 768px) {
@@ -522,8 +818,10 @@ interface MonthPreview {
   `]
 })
 export class EventsComponent implements OnInit {
+  private static readonly CACHE_KEY = 'calendarViewState';
+
   showProfile = false;
-  view: CalendarView = 'month';
+  view: CalendarView = 'day';
   weekDays = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
   weekDaysShort = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
   hours: string[] = [];
@@ -539,17 +837,41 @@ export class EventsComponent implements OnInit {
   isSelectedToday = false;
   nowPercent = 0;
 
+  citas: CitaDto[] = [];
+  customers: CustomerDto[] = [];
+  showModal = false;
+  showNewCliente = false;
+  saving = false;
+  creatingCliente = false;
+  error = '';
+  form = { fecha: '', hora: '', cliente: '', tipo: '' };
+  newCliente = { nombre: '', email: '', telefono: '' };
+
+  constructor(
+    private projectCtx: ProjectContextService,
+    private citasService: CitasService,
+    private customersService: CustomersService
+  ) {}
+
+  get canSave(): boolean {
+    return !!(this.form.fecha && this.form.hora && this.form.cliente && this.form.tipo.trim());
+  }
+
   ngOnInit() {
     this.hours = Array.from({ length: 24 }, (_, h) =>
       `${String(h).padStart(2, '0')}:00`
     );
     this.todayLabel = this.formatLongDate(this.today);
+    this.restoreFromCache();
+    this.loadCustomers();
+    this.loadCitas();
     this.refresh();
   }
 
   setView(view: CalendarView) {
     this.view = view;
     this.refresh();
+    this.persistCache();
   }
 
   prev() {
@@ -558,6 +880,7 @@ export class EventsComponent implements OnInit {
     else if (this.view === 'month') this.shiftMonths(-1);
     else this.shiftYears(-1);
     this.refresh();
+    this.persistCache();
   }
 
   next() {
@@ -566,22 +889,196 @@ export class EventsComponent implements OnInit {
     else if (this.view === 'month') this.shiftMonths(1);
     else this.shiftYears(1);
     this.refresh();
+    this.persistCache();
   }
 
   goToToday() {
     this.cursor = new Date(this.today.getFullYear(), this.today.getMonth(), this.today.getDate());
     this.refresh();
+    this.persistCache();
   }
 
   selectDay(date: Date) {
     this.cursor = new Date(date.getFullYear(), date.getMonth(), date.getDate());
     this.refresh();
+    this.persistCache();
+  }
+
+  onMonthDayClick(cell: CalendarDay) {
+    this.selectDay(cell.date);
+    this.openCreateModal(cell.date);
   }
 
   openMonth(monthIndex: number) {
     this.cursor = new Date(this.cursor.getFullYear(), monthIndex, 1);
     this.view = 'month';
     this.refresh();
+    this.persistCache();
+  }
+
+  private restoreFromCache() {
+    try {
+      const raw = localStorage.getItem(EventsComponent.CACHE_KEY);
+      if (!raw) {
+        this.view = 'day';
+        this.cursor = new Date(this.today.getFullYear(), this.today.getMonth(), this.today.getDate());
+        return;
+      }
+
+      const saved = JSON.parse(raw) as { view?: CalendarView; cursor?: string };
+      const allowed: CalendarView[] = ['day', 'week', 'month', 'year'];
+      this.view = saved.view && allowed.includes(saved.view) ? saved.view : 'day';
+
+      if (saved.cursor) {
+        const d = new Date(saved.cursor);
+        if (!isNaN(d.getTime())) {
+          this.cursor = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+          return;
+        }
+      }
+      this.cursor = new Date(this.today.getFullYear(), this.today.getMonth(), this.today.getDate());
+    } catch {
+      this.view = 'day';
+      this.cursor = new Date(this.today.getFullYear(), this.today.getMonth(), this.today.getDate());
+    }
+  }
+
+  private persistCache() {
+    try {
+      localStorage.setItem(EventsComponent.CACHE_KEY, JSON.stringify({
+        view: this.view,
+        cursor: this.toDateInput(this.cursor)
+      }));
+    } catch {}
+  }
+
+  openCreateModal(date?: Date, hour?: string) {
+    const base = date || this.cursor;
+    this.form = {
+      fecha: this.toDateInput(base),
+      hora: hour || this.defaultHour(),
+      cliente: '',
+      tipo: ''
+    };
+    this.error = '';
+    this.showNewCliente = false;
+    this.newCliente = { nombre: '', email: '', telefono: '' };
+    this.showModal = true;
+    if (!this.customers.length) {
+      this.loadCustomers(() => {
+        if (!this.customers.length) this.showNewCliente = true;
+      });
+    }
+  }
+
+  closeModal() {
+    this.showModal = false;
+    this.showNewCliente = false;
+    this.error = '';
+    this.saving = false;
+    this.creatingCliente = false;
+  }
+
+  toggleNewCliente() {
+    this.showNewCliente = !this.showNewCliente;
+    this.error = '';
+    if (!this.showNewCliente) {
+      this.newCliente = { nombre: '', email: '', telefono: '' };
+    }
+  }
+
+  createClienteRapido() {
+    const projectId = this.getProjectId();
+    if (!projectId) {
+      this.error = 'No hay proyecto seleccionado';
+      return;
+    }
+    if (!this.newCliente.nombre.trim()) {
+      this.error = 'El nombre del cliente es obligatorio';
+      return;
+    }
+
+    this.creatingCliente = true;
+    this.error = '';
+
+    this.customersService.createCustomer({
+      projectId,
+      nombre: this.newCliente.nombre.trim(),
+      email: this.newCliente.email.trim(),
+      telefono: this.newCliente.telefono.trim(),
+      esCliente: true,
+      activo: true,
+      eliminado: false
+    }).subscribe({
+      next: (resp) => {
+        const created = resp?.customer;
+        this.creatingCliente = false;
+        if (created?._id) {
+          this.customers = [created, ...this.customers];
+          this.form.cliente = created._id;
+          this.showNewCliente = false;
+          this.newCliente = { nombre: '', email: '', telefono: '' };
+        } else {
+          this.loadCustomers(() => {
+            const found = this.customers.find(c => c.nombre === this.newCliente.nombre.trim());
+            if (found?._id) this.form.cliente = found._id;
+            this.showNewCliente = false;
+            this.newCliente = { nombre: '', email: '', telefono: '' };
+          });
+        }
+      },
+      error: (err) => {
+        this.creatingCliente = false;
+        this.error = err?.error?.error || 'No se pudo crear el cliente';
+      }
+    });
+  }
+
+  saveCita() {
+    const projectId = this.getProjectId();
+    if (!projectId) {
+      this.error = 'No hay proyecto seleccionado';
+      return;
+    }
+    if (!this.canSave) {
+      this.error = 'Completa fecha, hora, cliente y tipo';
+      return;
+    }
+
+    this.saving = true;
+    this.error = '';
+
+    this.citasService.createCita({
+      projectId,
+      fecha: this.form.fecha,
+      hora: this.form.hora,
+      cliente: this.form.cliente,
+      tipo: this.form.tipo.trim()
+    }).subscribe({
+      next: () => {
+        this.saving = false;
+        this.showModal = false;
+        this.loadCitas();
+      },
+      error: (err) => {
+        this.saving = false;
+        this.error = err?.error?.error || 'No se pudo crear la cita';
+      }
+    });
+  }
+
+  getCitasForDateHour(date: Date, hour: string): CitaDto[] {
+    const key = this.toDateInput(date);
+    const hourPrefix = hour.slice(0, 2);
+    return this.citas.filter(c => c.fecha === key && (c.hora || '').startsWith(hourPrefix));
+  }
+
+  getClienteNombre(cita: CitaDto): string {
+    if (cita.cliente && typeof cita.cliente === 'object') {
+      return cita.cliente.nombre || 'Cliente';
+    }
+    const found = this.customers.find(c => c._id === cita.cliente);
+    return found?.nombre || 'Cliente';
   }
 
   toggleProfile() {
@@ -590,6 +1087,51 @@ export class EventsComponent implements OnInit {
 
   closeProfile() {
     this.showProfile = false;
+  }
+
+  private loadCitas() {
+    const projectId = this.getProjectId();
+    if (!projectId) {
+      this.citas = [];
+      this.refresh();
+      return;
+    }
+
+    this.citasService.getCitas(projectId).subscribe({
+      next: (citas) => {
+        this.citas = citas || [];
+        this.refresh();
+      },
+      error: () => {
+        this.citas = [];
+        this.refresh();
+      }
+    });
+  }
+
+  private loadCustomers(done?: () => void) {
+    const projectId = this.getProjectId();
+    if (!projectId) {
+      this.customers = [];
+      done?.();
+      return;
+    }
+
+    this.customersService.getCustomers(projectId, true).subscribe({
+      next: (customers) => {
+        this.customers = customers || [];
+        done?.();
+      },
+      error: () => {
+        this.customers = [];
+        done?.();
+      }
+    });
+  }
+
+  private getProjectId(): string | null {
+    const current = this.projectCtx.getCurrent();
+    return (current as any)?._id || null;
   }
 
   private refresh() {
@@ -627,7 +1169,8 @@ export class EventsComponent implements OnInit {
         inCurrentMonth: true,
         isToday: this.isSameDay(date, this.today),
         isSelected: this.isSameDay(date, this.cursor),
-        weekday: this.weekDays[i]
+        weekday: this.weekDays[i],
+        citas: this.getCitasForDate(date)
       };
     });
   }
@@ -659,11 +1202,19 @@ export class EventsComponent implements OnInit {
         day: date.getDate(),
         inCurrentMonth: dayNumber >= 1 && dayNumber <= daysInMonth,
         isToday: this.isSameDay(date, this.today),
-        isSelected: this.isSameDay(date, this.cursor)
+        isSelected: this.isSameDay(date, this.cursor),
+        citas: this.getCitasForDate(date)
       });
     }
 
     return days;
+  }
+
+  private getCitasForDate(date: Date): CitaDto[] {
+    const key = this.toDateInput(date);
+    return this.citas
+      .filter(c => c.fecha === key)
+      .sort((a, b) => (a.hora || '').localeCompare(b.hora || ''));
   }
 
   private getMonday(date: Date): Date {
@@ -698,5 +1249,17 @@ export class EventsComponent implements OnInit {
       month: 'long',
       year: 'numeric'
     });
+  }
+
+  private toDateInput(date: Date): string {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  private defaultHour(): string {
+    const h = String(this.today.getHours()).padStart(2, '0');
+    return `${h}:00`;
   }
 }
