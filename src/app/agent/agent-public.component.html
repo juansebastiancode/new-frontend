@@ -1,4 +1,6 @@
-<div class="public" *ngIf="profile as p; else notFound">
+<div class="loading-state" *ngIf="loading">Cargando perfil…</div>
+
+<div class="public" *ngIf="!loading && profile as p">
   <header class="nav">
     <a class="brand" routerLink="/">PlanB2B</a>
   </header>
@@ -55,11 +57,9 @@
   </main>
 </div>
 
-<ng-template #notFound>
-  <div class="missing">
-    <a class="brand" routerLink="/">PlanB2B</a>
-    <h1>Perfil no encontrado</h1>
-    <p>Esta URL pública no existe o aún no se ha publicado.</p>
-    <a class="back" routerLink="/">Volver al inicio</a>
-  </div>
-</ng-template>
+<div class="missing" *ngIf="!loading && missing">
+  <a class="brand" routerLink="/">PlanB2B</a>
+  <h1>Perfil no encontrado</h1>
+  <p>Esta URL pública no existe o aún no se ha publicado.</p>
+  <a class="back" routerLink="/">Volver al inicio</a>
+</div>

@@ -13,6 +13,7 @@ import { AgentProfileService } from './agent-profile.service';
 })
 export class AgentPublicComponent implements OnInit {
   profile: AgentProfile | null = null;
+  loading = true;
   missing = false;
   whatsappHref = '';
 
@@ -21,9 +22,11 @@ export class AgentPublicComponent implements OnInit {
     private agentProfiles: AgentProfileService
   ) {}
 
-  ngOnInit() {
+  async ngOnInit() {
     const slug = this.route.snapshot.paramMap.get('slug') || '';
-    this.profile = this.agentProfiles.getBySlug(slug);
+    this.loading = true;
+    this.profile = await this.agentProfiles.getBySlug(slug);
+    this.loading = false;
     this.missing = !this.profile;
     const digits = (this.profile?.phone || '').replace(/\D/g, '');
     this.whatsappHref = digits ? `https://wa.me/${digits}` : '';

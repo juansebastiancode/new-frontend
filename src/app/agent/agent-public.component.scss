@@ -8,11 +8,20 @@
 }
 
 .public,
-.missing {
+.missing,
+.loading-state {
   min-height: 100%;
   font-family: 'Source Sans 3', 'Helvetica Neue', Helvetica, Arial, sans-serif;
   color: #0a2540;
   -webkit-font-smoothing: antialiased;
+}
+
+.loading-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #697386;
+  font-size: 15px;
 }
 
 .nav {

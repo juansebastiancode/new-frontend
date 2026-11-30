@@ -5,7 +5,9 @@
       <button type="button" class="ghost" (click)="openPublic()" [disabled]="!profile.slug">
         Ver página pública
       </button>
-      <button type="button" class="primary" (click)="save()">Guardar</button>
+      <button type="button" class="primary" (click)="save()" [disabled]="saving">
+        {{ saving ? 'Guardando…' : 'Guardar' }}
+      </button>
       <div class="account">
         <span>{{ userLabel }}</span>
         <button type="button" class="link" (click)="logout()">Salir</button>
@@ -13,7 +15,7 @@
     </div>
   </header>
 
-  <div class="layout">
+  <div class="layout" *ngIf="!loading; else loadingTpl">
     <section class="editor">
       <div class="intro">
         <h1>Tu perfil de agente</h1>
@@ -141,4 +143,8 @@
       </article>
     </aside>
   </div>
+
+  <ng-template #loadingTpl>
+    <div class="loading-state">Cargando perfil…</div>
+  </ng-template>
 </div>

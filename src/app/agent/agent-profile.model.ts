@@ -7,6 +7,7 @@ export interface AgentListing {
 
 export interface AgentProfile {
   ownerKey: string;
+  ownerEmail?: string;
   slug: string;
   displayName: string;
   role: string;
@@ -20,7 +21,7 @@ export interface AgentProfile {
   updatedAt: string;
 }
 
-export function emptyAgentProfile(ownerKey: string, seedName = ''): AgentProfile {
+export function emptyAgentProfile(ownerKey: string, seedName = '', ownerEmail = ''): AgentProfile {
   const base = (seedName || 'mi-perfil')
     .toLowerCase()
     .normalize('NFD')
@@ -31,6 +32,7 @@ export function emptyAgentProfile(ownerKey: string, seedName = ''): AgentProfile
 
   return {
     ownerKey,
+    ownerEmail,
     slug: base,
     displayName: seedName || '',
     role: 'Agente inmobiliario',

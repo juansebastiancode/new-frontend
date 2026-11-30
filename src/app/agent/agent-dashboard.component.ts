@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../services/auth.service';
-import { AgentProfile } from './agent-profile.model';
+import { AgentProfile, emptyAgentProfile } from './agent-profile.model';
 import { AgentProfileService } from './agent-profile.service';
 
 @Component({
@@ -14,7 +14,9 @@ import { AgentProfileService } from './agent-profile.service';
   styleUrl: './agent-dashboard.component.scss'
 })
 export class AgentDashboardComponent implements OnInit {
-  profile!: AgentProfile;
+  profile: AgentProfile = emptyAgentProfile('loading');
+  loading = true;
+  saving = false;
   saved = false;
   error = '';
   userLabel = '';
@@ -25,10 +27,12 @@ export class AgentDashboardComponent implements OnInit {
     private router: Router
   ) {}
 
-  ngOnInit() {
+  async ngOnInit() {
     const user = this.auth.getCurrentUser();
     this.userLabel = user?.displayName || user?.email || 'Cuenta';
-    this.profile = this.agentProfiles.loadMine();
+    this.loading = true;
+    this.profile = await this.agentProfiles.loadMine();
+    this.loading = false;
   }
 
   onSlugChange(value: string) {
@@ -51,20 +55,25 @@ export class AgentDashboardComponent implements OnInit {
     this.markDirty();
   }
 
-  save() {
-    const result = this.agentProfiles.save(this.profile);
+  async save() {
+    if (this.saving) return;
+    this.saving = true;
+    this.error = '';
+    const result = await this.agentProfiles.save(this.profile);
+    this.saving = false;
+
     if (!result.ok) {
       this.error = result.error;
       this.saved = false;
       return;
     }
-    this.profile = this.agentProfiles.loadMine();
-    this.error = '';
+
+    this.profile = result.profile;
     this.saved = true;
   }
 
-  openPublic() {
-    this.save();
+  async openPublic() {
+    await this.save();
     if (this.error) return;
     const url = this.router.serializeUrl(
       this.router.createUrlTree(['/u', this.profile.slug])
