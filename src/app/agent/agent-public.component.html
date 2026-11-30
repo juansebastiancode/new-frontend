@@ -1,0 +1,65 @@
+<div class="public" *ngIf="profile as p; else notFound">
+  <header class="nav">
+    <a class="brand" routerLink="/">PlanB2B</a>
+  </header>
+
+  <main class="stage">
+    <article class="card">
+      <div
+        class="cover"
+        [style.backgroundImage]="p.coverUrl ? 'url(' + p.coverUrl + ')' : null"
+      ></div>
+
+      <div class="content">
+        <div class="identity">
+          <div
+            class="avatar"
+            [style.backgroundImage]="p.photoUrl ? 'url(' + p.photoUrl + ')' : null"
+          >
+            <span *ngIf="!p.photoUrl">{{ (p.displayName || 'A').charAt(0) }}</span>
+          </div>
+          <div>
+            <h1>{{ p.displayName }}</h1>
+            <p class="subtitle">
+              {{ p.role }}
+              <ng-container *ngIf="p.zone"> · {{ p.zone }}</ng-container>
+              <ng-container *ngIf="p.specialty"> · {{ p.specialty }}</ng-container>
+            </p>
+          </div>
+        </div>
+
+        <p class="bio" *ngIf="p.bio">{{ p.bio }}</p>
+
+        <a
+          class="contact"
+          *ngIf="whatsappHref"
+          [href]="whatsappHref"
+          target="_blank"
+          rel="noopener"
+        >
+          Contactar · {{ p.phone }}
+        </a>
+
+        <section class="listings" *ngIf="p.listings?.length">
+          <h2>Propiedades</h2>
+          <div class="listing" *ngFor="let item of p.listings">
+            <div>
+              <strong>{{ item.title || 'Propiedad' }}</strong>
+              <span>{{ item.details || 'Consulta detalles' }}</span>
+            </div>
+            <em>{{ item.price || 'Consultar' }}</em>
+          </div>
+        </section>
+      </div>
+    </article>
+  </main>
+</div>
+
+<ng-template #notFound>
+  <div class="missing">
+    <a class="brand" routerLink="/">PlanB2B</a>
+    <h1>Perfil no encontrado</h1>
+    <p>Esta URL pública no existe o aún no se ha publicado.</p>
+    <a class="back" routerLink="/">Volver al inicio</a>
+  </div>
+</ng-template>

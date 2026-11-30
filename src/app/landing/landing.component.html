@@ -1,0 +1,137 @@
+<div class="landing" [class.is-visible]="visible">
+  <div class="aurora" aria-hidden="true"></div>
+
+  <header class="nav" [class.is-scrolled]="scrolled">
+    <a class="brand" routerLink="/" aria-label="PlanB2B">PlanB2B</a>
+    <nav class="nav-links" aria-label="Principal">
+      <a href="#como">Cómo funciona</a>
+      <a href="#perfil">Perfil público</a>
+      <a routerLink="/login">Entrar</a>
+    </nav>
+    <a class="nav-cta" routerLink="/login">Crear perfil</a>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Agentes inmobiliarios</p>
+        <h1>Tu perfil público.<br />Que el mundo te encuentre.</h1>
+        <p class="lead">
+          Crea el escaparate digital de tu agencia: presenta tus propiedades,
+          tu zona y tu forma de trabajar. Una URL limpia para que te descubran.
+        </p>
+        <div class="cta-row">
+          <a class="btn-primary" routerLink="/login">Empezar gratis</a>
+          <a class="btn-ghost" href="#como">Ver cómo funciona</a>
+        </div>
+      </div>
+
+      <div class="hero-visual" aria-hidden="true">
+        <div class="mesh"></div>
+        <div class="profile-stage">
+          <div class="profile-glow"></div>
+          <article class="profile-sheet">
+            <div class="cover"></div>
+            <div class="sheet-body">
+              <div class="avatar-row">
+                <div class="avatar"></div>
+                <div class="meta">
+                  <span class="name">Ana Ruiz · Agente</span>
+                  <span class="tag">Madrid · Residencial</span>
+                </div>
+                <span class="live"><i></i> Disponible</span>
+              </div>
+              <p class="bio">
+                Especialista en compra-venta. Perfil público con cartera,
+                zona y contacto directo para quien busca vivienda.
+              </p>
+              <div class="listings">
+                <div class="listing">
+                  <div class="thumb t1"></div>
+                  <div>
+                    <strong>Ático Salamanca</strong>
+                    <span>4 hab · 890.000 €</span>
+                  </div>
+                </div>
+                <div class="listing">
+                  <div class="thumb t2"></div>
+                  <div>
+                    <strong>Loft Chamberí</strong>
+                    <span>2 hab · 425.000 €</span>
+                  </div>
+                </div>
+              </div>
+              <div class="agent-bar">
+                <div class="agent-dot"></div>
+                <span>planb2b.com/ana-ruiz</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="how" id="como">
+      <div class="section-head">
+        <h2>De agente inmobiliario a presencia pública</h2>
+        <p>Tres pasos. Sin fricción. Listo para compartir.</p>
+      </div>
+      <ol class="steps">
+        <li>
+          <span class="step-num">01</span>
+          <h3>Crea tu perfil</h3>
+          <p>Nombre, zona, especialidad y tono de marca. Listo en minutos.</p>
+        </li>
+        <li>
+          <span class="step-num">02</span>
+          <h3>Publica tu cartera</h3>
+          <p>Añade propiedades con precio, ubicación y lo que las hace únicas.</p>
+        </li>
+        <li>
+          <span class="step-num">03</span>
+          <h3>Sé encontrable</h3>
+          <p>Una URL pública limpia. Comparte y deja que el mercado llegue a ti.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="showcase" id="perfil">
+      <div class="showcase-copy">
+        <h2>Un perfil que te representa mientras cierras visitas</h2>
+        <p>
+          Tu página pública no es un PDF bonito: es tu escaparate vivo —
+          cartera, disponibilidad y la forma más directa de contactarte.
+        </p>
+        <ul>
+          <li>Marca y tono alineados a cómo trabajas</li>
+          <li>Listados con precio, zona y highlights</li>
+          <li>Contacto claro para convertir interés en cita</li>
+        </ul>
+        <a class="btn-primary" routerLink="/login">Publicar mi perfil</a>
+      </div>
+      <div class="showcase-panel" aria-hidden="true">
+        <div class="chat">
+          <div class="bubble in">Hola, busco un piso luminoso en Chamberí.</div>
+          <div class="bubble out">
+            Perfecto. Tengo un loft de 78 m² con terraza. ¿Te encaja verlo el jueves?
+          </div>
+          <div class="bubble in">Sí, por la tarde.</div>
+          <div class="bubble out">He bloqueado 17:30. Te confirmo por WhatsApp.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="final-cta">
+      <h2>Haz que te encuentren.<br />Hoy.</h2>
+      <p>Perfil público para agentes inmobiliarios. Una sola presencia, todo el mercado.</p>
+      <a class="btn-primary btn-large" routerLink="/login">Crear mi perfil público</a>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <a class="brand" routerLink="/">PlanB2B</a>
+    <div class="footer-links">
+      <a routerLink="/login">Entrar</a>
+    </div>
+  </footer>
+</div>

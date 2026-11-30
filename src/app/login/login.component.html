@@ -3,14 +3,14 @@
   <div class="bg-gradient" aria-hidden="true"></div>
 
   <header class="topbar">
-    <a class="brand" href="/login" aria-label="PlanB2B">PlanB2B</a>
+    <a class="brand" href="/" aria-label="PlanB2B">PlanB2B</a>
   </header>
 
   <main class="stage">
     <div class="auth-card">
       <div class="auth-body">
-        <h1 class="auth-title">Inicia sesión en tu cuenta</h1>
-        <p class="auth-lead">Accede con Google para continuar.</p>
+        <h1 class="auth-title">Inicia sesión</h1>
+        <p class="auth-lead">Entra para configurar tu perfil público.</p>
 
         <button
           type="button"
@@ -28,13 +28,6 @@
         </button>
 
         <div *ngIf="errorMessage" class="error-message" role="alert">{{ errorMessage }}</div>
-      </div>
-
-      <div class="auth-footer">
-        ¿Eres nuevo en PlanB2B?
-        <button type="button" class="link-btn" (click)="signupWithGoogle()" [disabled]="loading">
-          Crea una cuenta
-        </button>
       </div>
     </div>
   </main>

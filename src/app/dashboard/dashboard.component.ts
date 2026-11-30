@@ -1,3 +1,8 @@
+/**
+ * LEGACY — boot antiguo al workspace.
+ * Conservado sin borrar. El dashboard nuevo está en `agent/agent-dashboard`.
+ * Acceso: /legacy/boot
+ */
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { WorkspaceService } from '../services/workspace.service';

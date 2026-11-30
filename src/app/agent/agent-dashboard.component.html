@@ -1,0 +1,144 @@
+<div class="dash">
+  <header class="top">
+    <a class="brand" routerLink="/">PlanB2B</a>
+    <div class="top-actions">
+      <button type="button" class="ghost" (click)="openPublic()" [disabled]="!profile.slug">
+        Ver página pública
+      </button>
+      <button type="button" class="primary" (click)="save()">Guardar</button>
+      <div class="account">
+        <span>{{ userLabel }}</span>
+        <button type="button" class="link" (click)="logout()">Salir</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <section class="editor">
+      <div class="intro">
+        <h1>Tu perfil de agente</h1>
+        <p>Configura cómo te verá el mundo en tu página pública.</p>
+      </div>
+
+      <div class="status ok" *ngIf="saved">Guardado</div>
+      <div class="status err" *ngIf="error">{{ error }}</div>
+
+      <label class="field">
+        <span>Nombre público</span>
+        <input type="text" [(ngModel)]="profile.displayName" (ngModelChange)="markDirty()" placeholder="Ana Ruiz" />
+      </label>
+
+      <label class="field">
+        <span>URL pública</span>
+        <div class="slug-row">
+          <span class="slug-prefix">/u/</span>
+          <input
+            type="text"
+            [ngModel]="profile.slug"
+            (ngModelChange)="onSlugChange($event)"
+            placeholder="ana-ruiz"
+          />
+        </div>
+      </label>
+
+      <div class="grid-2">
+        <label class="field">
+          <span>Rol</span>
+          <input type="text" [(ngModel)]="profile.role" (ngModelChange)="markDirty()" placeholder="Agente inmobiliario" />
+        </label>
+        <label class="field">
+          <span>Especialidad</span>
+          <input type="text" [(ngModel)]="profile.specialty" (ngModelChange)="markDirty()" placeholder="Residencial" />
+        </label>
+      </div>
+
+      <div class="grid-2">
+        <label class="field">
+          <span>Zona</span>
+          <input type="text" [(ngModel)]="profile.zone" (ngModelChange)="markDirty()" placeholder="Madrid" />
+        </label>
+        <label class="field">
+          <span>Teléfono / WhatsApp</span>
+          <input type="text" [(ngModel)]="profile.phone" (ngModelChange)="markDirty()" placeholder="+34 600 000 000" />
+        </label>
+      </div>
+
+      <label class="field">
+        <span>Bio</span>
+        <textarea
+          rows="4"
+          [(ngModel)]="profile.bio"
+          (ngModelChange)="markDirty()"
+          placeholder="Cuéntale al mercado quién eres y cómo trabajas..."
+        ></textarea>
+      </label>
+
+      <div class="grid-2">
+        <label class="field">
+          <span>Foto (URL)</span>
+          <input type="url" [(ngModel)]="profile.photoUrl" (ngModelChange)="markDirty()" placeholder="https://..." />
+        </label>
+        <label class="field">
+          <span>Portada (URL)</span>
+          <input type="url" [(ngModel)]="profile.coverUrl" (ngModelChange)="markDirty()" placeholder="https://..." />
+        </label>
+      </div>
+
+      <div class="listings-head">
+        <h2>Propiedades</h2>
+        <button type="button" class="ghost sm" (click)="addListing()">Añadir</button>
+      </div>
+
+      <div class="listing-form" *ngFor="let item of profile.listings; let i = index">
+        <div class="listing-top">
+          <strong>Propiedad {{ i + 1 }}</strong>
+          <button type="button" class="link danger" (click)="removeListing(item.id)">Quitar</button>
+        </div>
+        <input type="text" [(ngModel)]="item.title" (ngModelChange)="markDirty()" placeholder="Título" />
+        <input type="text" [(ngModel)]="item.details" (ngModelChange)="markDirty()" placeholder="Detalles (hab, m²…)" />
+        <input type="text" [(ngModel)]="item.price" (ngModelChange)="markDirty()" placeholder="Precio" />
+      </div>
+
+      <p class="hint" *ngIf="!profile.listings.length">Aún no has añadido propiedades.</p>
+    </section>
+
+    <aside class="preview" aria-label="Vista previa">
+      <div class="preview-label">Vista previa</div>
+      <article class="sheet">
+        <div
+          class="cover"
+          [style.backgroundImage]="profile.coverUrl ? 'url(' + profile.coverUrl + ')' : null"
+        ></div>
+        <div class="body">
+          <div class="avatar-row">
+            <div
+              class="avatar"
+              [style.backgroundImage]="profile.photoUrl ? 'url(' + profile.photoUrl + ')' : null"
+            >
+              <span *ngIf="!profile.photoUrl">{{ (profile.displayName || 'A').charAt(0) }}</span>
+            </div>
+            <div class="meta">
+              <div class="name">{{ profile.displayName || 'Tu nombre' }}</div>
+              <div class="tag">
+                {{ profile.role || 'Agente inmobiliario' }}
+                <ng-container *ngIf="profile.zone"> · {{ profile.zone }}</ng-container>
+              </div>
+            </div>
+          </div>
+          <p class="bio">{{ profile.bio || 'Tu bio aparecerá aquí.' }}</p>
+          <div class="chips" *ngIf="profile.specialty || profile.phone">
+            <span *ngIf="profile.specialty">{{ profile.specialty }}</span>
+            <span *ngIf="profile.phone">{{ profile.phone }}</span>
+          </div>
+          <div class="list" *ngIf="profile.listings.length">
+            <div class="row" *ngFor="let item of profile.listings">
+              <strong>{{ item.title || 'Sin título' }}</strong>
+              <span>{{ item.details || '—' }} · {{ item.price || 'Consultar' }}</span>
+            </div>
+          </div>
+          <div class="public-url" *ngIf="profile.slug">/u/{{ profile.slug }}</div>
+        </div>
+      </article>
+    </aside>
+  </div>
+</div>
